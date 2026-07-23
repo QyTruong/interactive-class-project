@@ -22,7 +22,7 @@ export class DatabaseConfigService {
     return this.configService.get('database.mysql.password');
   }
   get mysqlDbName() {
-    return this.configService.get('database.mysql.dbName');
+    return this.configService.get('database.mysql.database');
   }
   get entities() {
     return this.configService.get('database.mysql.entities');
@@ -39,7 +39,7 @@ export class DatabaseConfigService {
       username: this.mysqlUserName,
       password: this.mysqlPassword,
       database: this.mysqlDbName,
-      entities: this.entities,
+      autoLoadEntities: true,
     }
   }
 }

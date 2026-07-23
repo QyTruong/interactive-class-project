@@ -12,7 +12,7 @@ const dataSource = new DataSource({
     username: process.env.MYSQL_USERNAME,
     password: process.env.MYSQL_PASSWORD,
     database: process.env.MYSQL_DB_NAME,
-    entities: ['dist/**/*.entity.{js, ts}'],
+    entities: ['dist/**/*.entity.{.ts,.js}'],
     migrations: ['dist/database/migrations/*.js'],
 });
 

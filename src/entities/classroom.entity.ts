@@ -1,6 +1,5 @@
 import { Column, CreateDateColumn, Entity, JoinColumn, ManyToOne, OneToMany, PrimaryGeneratedColumn } from "typeorm";
 import { User } from "./user.entity";
-import { ClassroomMember } from "./classroom-member.entity";
 
 
 @Entity()
@@ -17,8 +16,8 @@ export class Classroom {
     @CreateDateColumn({ type: 'datetime' })
     createdAt: Date;
 
-    @OneToMany(() => ClassroomMember, (classroommember) => classroommember.classroom)
-    classroomMembers: ClassroomMember[];
+    // @OneToMany(() => ClassroomMember, (classroommember) => classroommember.classroom)
+    // classroomMembers: ClassroomMember[];
     
     @ManyToOne(() => User, (user) => user.classrooms)
     @JoinColumn({ name: 'ownerId' })

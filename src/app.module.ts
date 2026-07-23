@@ -4,13 +4,17 @@ import { AppService } from './app.service';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { AppConfigModule } from './config/app/appConfig.module';
 import { DatabaseModule } from './database/database.module';
+import { UserModule } from './modules/user/user.module';
+import { ClassroomModule } from './modules/classroom/classroom.module';
 
 
 
 @Module({
   imports: [
     AppConfigModule,
-    DatabaseModule
+    DatabaseModule,
+    UserModule,
+    ClassroomModule
   ],
   controllers: [AppController],
   providers: [AppService],

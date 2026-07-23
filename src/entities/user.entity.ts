@@ -1,19 +1,19 @@
 import { Role } from "src/entities/enums/role.enum";
-import { BeforeInsert, Column, CreateDateColumn, Entity, OneToMany, PrimaryGeneratedColumn } from "typeorm";
+import { BeforeInsert, BeforeUpdate, Column, CreateDateColumn, DeleteDateColumn, Entity, OneToMany, PrimaryGeneratedColumn, UpdateDateColumn } from "typeorm";
 import * as bcrypt from 'bcrypt';
-import { Presentation } from "./presentation.entity";
 import { Classroom } from "./classroom.entity";
-import { ClassroomMember } from "./classroom-member.entity";
+import { Exclude } from "class-transformer";
 
-@Entity('users')
+@Entity()
 export class User {
 
     @PrimaryGeneratedColumn()
     id: number;
 
-    @Column()
+    @Column({ unique: true })
     username: string
 
+    @Exclude({ toPlainOnly: true })
     @Column()
     password: string
 
@@ -23,7 +23,7 @@ export class User {
     @Column()
     lastname: string
 
-    @Column()
+    @Column({ unique: true })
     email: string
 
     @Column({ nullable: true })
@@ -32,14 +32,23 @@ export class User {
     @CreateDateColumn()
     createdAt: Date;
 
+    @UpdateDateColumn()
+    updatedAt: Date;
+
+    @DeleteDateColumn()
+    deletedAt: Date;
+
     @Column({ type: 'enum', enum: Role, default: Role.USER, })
     role: Role;
+
+    @Column({ nullable: true })
+    hashedRefreshToken: string;
 
     @OneToMany(() => Classroom, (classroom) => classroom.owner)
     classrooms: Classroom[];
 
-    @OneToMany(() => ClassroomMember, (classroommember) => classroommember.user)
-    classroomMembers: ClassroomMember[];
+    // @OneToMany(() => ClassroomMember, (classroommember) => classroommember.user)
+    // classroomMembers: ClassroomMember[];
 
     @BeforeInsert()
     async hashPassword() {
