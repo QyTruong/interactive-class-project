@@ -17,13 +17,25 @@ export class UserService {
         return await this.userRepo.find();
     }
 
+    async findByUsername(username: string){
+        return await this.userRepo.findOne({
+            where: { username }
+        })
+    }
+
+    async findById(id: number){
+        return await this.userRepo.findOne({
+            where: { id }
+        })
+    }
+
     async create(createUserDto : CreateUserDto) {
         const usernameExisted = await this.userRepo.exists({
             where: { username: createUserDto.username, },
         });
     
         if (usernameExisted) {
-            throw new ConflictException('Username already exists');
+            throw new ConflictException('Username has already existed');
         }
     
         const emailExisted = await this.userRepo.exists({
@@ -31,7 +43,7 @@ export class UserService {
         });
     
         if (emailExisted) {
-            throw new ConflictException('Email already exists');
+            throw new ConflictException('Email has already existed');
         }
     
 
@@ -60,7 +72,7 @@ export class UserService {
             });
         
             if (usernameExists) {
-              throw new ConflictException('Username already exists');
+              throw new ConflictException('Username has already existed');
             }
         }
 
@@ -73,7 +85,7 @@ export class UserService {
             });
         
             if (emailExists) {
-                throw new ConflictException('Email already exists');
+                throw new ConflictException('Email has already existed');
             }
         }
     
