@@ -1,8 +1,8 @@
 import { Role } from "src/entities/enums/role.enum";
 import { BeforeInsert, BeforeUpdate, Column, CreateDateColumn, DeleteDateColumn, Entity, OneToMany, PrimaryGeneratedColumn, UpdateDateColumn } from "typeorm";
 import * as bcrypt from 'bcrypt';
-import { Classroom } from "./classroom.entity";
 import { Exclude } from "class-transformer";
+import { Presentation } from "./presentation.entity";
 
 @Entity()
 export class User {
@@ -41,14 +41,11 @@ export class User {
     @Column({ type: 'enum', enum: Role, default: Role.USER, })
     role: Role;
 
+    @OneToMany(() => Presentation, (presentation) => presentation.owner)
+    presentations: Presentation[];
+
     @Column({ nullable: true })
     hashedRefreshToken: string;
-
-    @OneToMany(() => Classroom, (classroom) => classroom.owner)
-    classrooms: Classroom[];
-
-    // @OneToMany(() => ClassroomMember, (classroommember) => classroommember.user)
-    // classroomMembers: ClassroomMember[];
 
     @BeforeInsert()
     async hashPassword() {

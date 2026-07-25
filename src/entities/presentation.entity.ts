@@ -1,26 +1,45 @@
-// import { Column, CreateDateColumn, Entity, JoinColumn, ManyToOne, PrimaryGeneratedColumn } from "typeorm";
-// import { User } from "./user.entity";
-// import { PresentationStatus } from "src/entities/enums/presentation-status.enum";
+import { Column, CreateDateColumn, DeleteDateColumn, Entity, Index, JoinColumn, ManyToOne, PrimaryGeneratedColumn, UpdateDateColumn } from "typeorm";
+import { User } from "./user.entity";
+import { PresentationStatus } from "src/entities/enums/presentation-status.enum";
 
 
-// @Entity()
-// export class Presentation {
-//     @PrimaryGeneratedColumn()
-//     id: number;
+@Entity()
+export class Presentation {
+    @PrimaryGeneratedColumn()
+    id: number;
 
-//     @Column()
-//     title: string;
+    @Column({ length: 255 })
+    title: string;
 
-//     @Column({ nullable: true })
-//     description: string;
+    @Column({ 
+        type: "text",
+        nullable: true 
+    })
+    description: string;
 
-//     @CreateDateColumn({ type: 'datetime' })
-//     createdAt: Date;
+    @Column({ 
+        type: 'enum',
+        enum: PresentationStatus, 
+        default: PresentationStatus.DRAFT 
+    })
+    status: PresentationStatus;
 
-//     @CreateDateColumn({ type: 'datetime' })
-//     updatedAt: Date;
+    @Index()
+    @ManyToOne(() => User, (user) => user.presentations, {
+        nullable: false,
+    })
+    @JoinColumn({ name: "ownerId" })
+    owner: User;
 
-//     @Column({ type: 'enum', enum: PresentationStatus, default: PresentationStatus.DRAFT })
-//     status: PresentationStatus;
+    @CreateDateColumn()
+    createdAt: Date;
 
-// }
+    @UpdateDateColumn()
+    updatedAt: Date;
+
+    @DeleteDateColumn()
+    deletedAt: Date;
+
+    @Column({ nullable: true })
+    thumbnailUrl: string;
+}

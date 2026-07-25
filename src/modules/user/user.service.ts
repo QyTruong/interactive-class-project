@@ -1,17 +1,22 @@
-import { ConflictException, Injectable, NotFoundException } from "@nestjs/common";
+import { BadGatewayException, ConflictException, Injectable, NotFoundException } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import { User } from "src/entities/user.entity";
 import { Not, Repository } from "typeorm";
 import { CreateUserDto } from "./dto/create-user.dto";
 import { UpdateUserDto } from "./dto/update-user.dto";
 import * as bcrypt from 'bcrypt';
+import { UserProfileDto } from "./dto/profile-user.dto";
+import { CloudinaryService } from "src/cloudinary/cloudinary.service";
 
 
 
 @Injectable()
 export class UserService {
 
-    constructor(@InjectRepository (User) private userRepo: Repository<User>) {}
+    constructor(
+        @InjectRepository (User) private userRepo: Repository<User>,
+        private readonly cloudinaryService: CloudinaryService
+    ) {}
 
     async findAll(){
         return await this.userRepo.find();
@@ -29,7 +34,29 @@ export class UserService {
         })
     }
 
-    async create(createUserDto : CreateUserDto) {
+    async getProfile(id: number){
+        const user = await this.userRepo.findOneBy({
+            id: id,
+        });
+
+        if (!user)
+            throw new NotFoundException('User is not found');
+
+        const profileDto = new UserProfileDto();
+
+        profileDto.id = user.id;
+        profileDto.username = user.username;
+        profileDto.firstName = user.firstname;
+        profileDto.lastName = user.lastname;
+        profileDto.email = user.email;
+        profileDto.avatarUrl = user.avatarUrl;
+        profileDto.role = user.role;
+        profileDto.createdAt = user.createdAt;
+
+        return profileDto;
+    }
+
+    async create(createUserDto : CreateUserDto, file?: Express.Multer.File) {
         const usernameExisted = await this.userRepo.exists({
             where: { username: createUserDto.username, },
         });
@@ -45,7 +72,15 @@ export class UserService {
         if (emailExisted) {
             throw new ConflictException('Email has already existed');
         }
-    
+
+        if (file){
+            try {
+                const res = await this.cloudinaryService.uploadFile(file);
+                createUserDto.avatarUrl = res.secure_url;
+            } catch (error){
+                throw new BadGatewayException('Thumbnail upload failed');
+            }
+        }
 
         const user = this.userRepo.create(createUserDto);
 

@@ -1,8 +1,10 @@
-import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, ParseIntPipe, Patch, Post, Req, UseGuards } from "@nestjs/common";
+import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, ParseIntPipe, Patch, Post, Req, UploadedFile, UseGuards, UseInterceptors } from "@nestjs/common";
 import { UserService } from "./user.service";
 import { CreateUserDto } from "./dto/create-user.dto";
 import { UpdateUserDto } from "./dto/update-user.dto";
 import { JwtAuthGuard } from "src/auth/guards/jwt-auth/jwt-auth.guard";
+import { GetUser } from "src/auth/decorators/get-user.decorator";
+import { FileInterceptor } from "@nestjs/platform-express";
 
 
 @Controller('users')
@@ -11,45 +13,38 @@ export class UserController {
     constructor(private userService: UserService) {}  
 
     @Get()
-    async getAllUsers() {
+    getUsers() {
         return this.userService.findAll();
     }
 
     @UseGuards(JwtAuthGuard)
     @Get('profile')
-    getProfile(@Req() request){
-        return this.userService.findById(request.user.id);
+    getProfile(@GetUser("id") id: number){
+        return this.userService.getProfile(id);
     }
 
+    @UseInterceptors(FileInterceptor('avatar'))
     @Post()
     @HttpCode(HttpStatus.CREATED)
-    async createUser(@Body() createUserDto: CreateUserDto) {
-        return this.userService.create(createUserDto);
+    createUser(@Body() createUserDto: CreateUserDto, @UploadedFile() file?: Express.Multer.File) {
+        return this.userService.create(createUserDto, file);
     }
 
     @Patch(':id')
     @HttpCode(HttpStatus.OK)
-    async updateUser(@Param('id', ParseIntPipe) id: number, @Body() updateUserDto: UpdateUserDto) {
+    updateUser(@Param('id', ParseIntPipe) id: number, @Body() updateUserDto: UpdateUserDto) {
         return this.userService.update(id, updateUserDto);
     }
 
     @Delete(':id')
     @HttpCode(HttpStatus.NO_CONTENT)
-    async deleteUser(@Param('id', ParseIntPipe) id: number) {
-        await this.userService.delete(id);
-
-        return {
-            message: 'User deleted successfully',
-        };
+    deleteUser(@Param('id', ParseIntPipe) id: number) {
+        this.userService.delete(id);
     }
 
     @Patch(':id/restore') 
     @HttpCode(HttpStatus.OK)
-    async restoreUser(@Param('id', ParseIntPipe) id: number) {
-        await this.userService.restore(id);
-
-        return {
-            message: 'User restored successfully',
-        };
+    restoreUser(@Param('id', ParseIntPipe) id: number) {
+        this.userService.restore(id);
     }
 }
