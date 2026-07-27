@@ -1,4 +1,4 @@
-import { Body, Controller, HttpCode, HttpStatus, Post, UseGuards } from "@nestjs/common";
+import { Body, Controller, Delete, HttpCode, HttpStatus, Param, ParseIntPipe, Post, UseGuards } from "@nestjs/common";
 import { JwtAuthGuard } from "src/auth/guards/jwt-auth/jwt-auth.guard";
 import { ItemService } from "./item.service";
 import { GetUser } from "src/auth/decorators/get-user.decorator";
@@ -23,5 +23,11 @@ export class ItemController {
     @Post("quizzes")
     createQuiz(@Body() createQuizDto: CreateQuizDto, @GetUser("id") ownerId: number) {
         return this.itemService.createItem(ownerId, ItemType.SLIDE, createQuizDto);
+    }
+
+    @HttpCode(HttpStatus.NO_CONTENT)
+    @Delete(":id")
+    attachItem(@Param("id", ParseIntPipe) id: number, @GetUser("id") ownerId: number){
+        return this.itemService.deleteItem(ownerId, id);
     }
 }

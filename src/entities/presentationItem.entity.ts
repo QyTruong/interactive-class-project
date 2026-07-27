@@ -13,7 +13,6 @@ export class PresentationItem {
     @Column()
     position: number;
 
-
     @ManyToOne(() => Presentation, presentation => presentation.presentationItems, {
             nullable: false,
             onDelete: "CASCADE",
@@ -23,6 +22,7 @@ export class PresentationItem {
 
     @ManyToOne(() => Item, item => item.presentationItems, {
         nullable: false,
+        onDelete: "CASCADE",
     })
     @JoinColumn({ name: "itemId" })
     item: Item;
