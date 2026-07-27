@@ -1,6 +1,7 @@
-import { Column, CreateDateColumn, DeleteDateColumn, Entity, Index, JoinColumn, ManyToOne, PrimaryGeneratedColumn, UpdateDateColumn } from "typeorm";
+import { Column, CreateDateColumn, DeleteDateColumn, Entity, Index, JoinColumn, ManyToOne, OneToMany, PrimaryGeneratedColumn, UpdateDateColumn } from "typeorm";
 import { User } from "./user.entity";
 import { PresentationStatus } from "src/entities/enums/presentation-status.enum";
+import { PresentationItem } from "./presentationItem.entity";
 
 
 @Entity()
@@ -30,6 +31,11 @@ export class Presentation {
     })
     @JoinColumn({ name: "ownerId" })
     owner: User;
+
+    @OneToMany(() => PresentationItem, presentationItem => presentationItem.presentation, {
+        cascade: true,
+    })
+    presentationItems: PresentationItem[];
 
     @CreateDateColumn()
     createdAt: Date;
