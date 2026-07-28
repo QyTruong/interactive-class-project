@@ -2,7 +2,7 @@ import { Injectable, NotFoundException } from "@nestjs/common";
 import { ItemType } from "src/entities/enums/presentation-type.enum";
 import { Item } from "src/entities/item.entity";
 import { User } from "src/entities/user.entity";
-import { DataSource, EntityManager, Repository } from "typeorm";
+import { DataSource } from "typeorm";
 import { ItemStrategyFactory } from "./strategies/item-strategy.factory";
 
 

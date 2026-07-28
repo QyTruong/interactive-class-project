@@ -1,10 +1,11 @@
-import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, ParseIntPipe, Patch, Post, Req, UploadedFile, UseGuards, UseInterceptors } from "@nestjs/common";
+import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, ParseIntPipe, Patch, Post, Put, Req, UploadedFile, UseGuards, UseInterceptors } from "@nestjs/common";
 import { PresentationService } from "./presentation.service";
 import { CreatePresentationDto } from "./dto/create-presentation.dto";
 import { JwtAuthGuard } from "src/auth/guards/jwt-auth/jwt-auth.guard";
 import { GetUser } from "src/auth/decorators/get-user.decorator";
 import { UpdatePresentationDto } from "./dto/update-presentation.dto";
 import { FileInterceptor } from "@nestjs/platform-express";
+import { UpdatePresentationItemsDto } from "./dto/update-presentation-item.dto";
 
 
 
@@ -16,11 +17,7 @@ export class PresentationController {
 
     @Post()
     @UseInterceptors(FileInterceptor('thumbnail'))
-    createPresentation(
-        @Body() createPresentationDto: CreatePresentationDto, 
-        @GetUser("id") id: number,
-        @UploadedFile() file: Express.Multer.File
-    ){
+    createPresentation(@Body() createPresentationDto: CreatePresentationDto, @GetUser("id") id: number,@UploadedFile() file: Express.Multer.File) {
         return this.presentationService.create(createPresentationDto, id, file);
     }
 
@@ -32,6 +29,11 @@ export class PresentationController {
     @Patch(":id")
     updatePresentation(@Param("id", ParseIntPipe) id: number, @Body() updatePresentationDto: UpdatePresentationDto) {
         return this.presentationService.update(updatePresentationDto, id);
+    }
+
+    @Put(":id/items")
+    updatePresentationItems(@GetUser("id") ownerId: number, @Param("id", ParseIntPipe) id: number,  @Body() updatePresentationItemsDto: UpdatePresentationItemsDto) {
+        return this.presentationService.updatePresentationItems(ownerId, id, updatePresentationItemsDto);
     }
     
     @HttpCode(HttpStatus.NO_CONTENT)

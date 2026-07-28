@@ -1,17 +1,21 @@
 import { BadGatewayException, Injectable, NotFoundException } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import { Presentation } from "src/entities/presentation.entity";
-import { Repository } from "typeorm";
+import { DataSource, EntityManager, Repository } from "typeorm";
 import { CreatePresentationDto } from "./dto/create-presentation.dto";
 import { User } from "src/entities/user.entity";
 import { UpdatePresentationDto } from "./dto/update-presentation.dto";
 import { CloudinaryService } from "src/cloudinary/cloudinary.service";
+import { UpdatePresentationItemsDto } from "./dto/update-presentation-item.dto";
+import { PresentationItem } from "src/entities/presentationItem.entity";
+import { Item } from "src/entities/item.entity";
 
 
 @Injectable()
 export class PresentationService {
     constructor(
         @InjectRepository(Presentation) private presentationRepo: Repository<Presentation>,
+        private dataSource: DataSource,
         private readonly cloudinaryService: CloudinaryService
     ) {}
 
@@ -65,6 +69,105 @@ export class PresentationService {
 
         if (presentation.affected === 0){
             throw new NotFoundException("Presentation is not found")
+        }
+    }
+
+    async updatePresentationItems(ownerId: number, presentationId: number, updatePresentationItemsDto: UpdatePresentationItemsDto): Promise<void>{
+        await this.dataSource.transaction(async manager => {
+            await this.checkPresentation(manager, ownerId, presentationId);
+
+            const currentList = await manager.find(PresentationItem, {
+                where: {
+                    presentation: { id: presentationId }
+                },
+                relations: {
+                    item: true
+                }
+            })
+
+            const newList = new Set(updatePresentationItemsDto.itemIds);
+
+            const removeList = currentList.filter(p => !newList.has(p.item.id))
+                                    .map(p => p.id);
+
+            if (removeList.length > 0)
+                await manager.delete(PresentationItem, removeList);
+            
+
+            const currentMap = new Map<number, PresentationItem>(
+                currentList.map(p => [p.item.id, p]),
+            );
+
+            const saveList: PresentationItem[] = [];
+
+            for (let i = 0; i < updatePresentationItemsDto.itemIds.length; i++){
+                const itemId = updatePresentationItemsDto.itemIds[i];
+
+                let presentationItem = currentMap.get(itemId);
+
+                if (!presentationItem) {
+                    await this.checkItem(manager, ownerId, itemId);
+
+                    presentationItem = manager.create(PresentationItem, {
+                        presentation: {
+                            id: presentationId,
+                        },
+                        item: {
+                            id: itemId,
+                        },
+                    });
+                }
+    
+                const newPosition = i + 1;
+    
+                if (presentationItem.position !== newPosition) {
+                    presentationItem.position = newPosition;
+                }
+    
+                saveList.push(presentationItem);
+            }
+
+            await manager.createQueryBuilder()
+                        .update(PresentationItem)
+                        .set({
+                            position: () => "-position",
+                        })
+                        .where("presentationId = :presentationId", {
+                            presentationId,
+                        })
+                        .execute();
+
+            await manager.save(saveList)
+        });
+    }
+
+    private async checkPresentation(manager: EntityManager, ownerId: number, presentationId: number): Promise<void>{
+        const exits = await manager.exists(Presentation, {
+            where: { 
+                id: presentationId, 
+                owner: {
+                    id: ownerId
+                }
+            },
+        })
+
+        if (!exits){
+            throw new NotFoundException("Presentation not found")
+        }
+    }
+
+    private async checkItem(manager: EntityManager, ownerId: number, itemId: number): Promise<void>{
+        const exits = await manager.exists(Item, {
+            where: { 
+                id: itemId, 
+                owner: {
+                    id: ownerId
+                }
+            },
+        })
+
+        if (!exits){
+            throw new NotFoundException("Item not found")
         }
     }
 }

@@ -22,7 +22,7 @@ export class ItemController {
     @HttpCode(HttpStatus.CREATED)
     @Post("quizzes")
     createQuiz(@Body() createQuizDto: CreateQuizDto, @GetUser("id") ownerId: number) {
-        return this.itemService.createItem(ownerId, ItemType.SLIDE, createQuizDto);
+        return this.itemService.createItem(ownerId, ItemType.QUIZ, createQuizDto);
     }
 
     @HttpCode(HttpStatus.NO_CONTENT)

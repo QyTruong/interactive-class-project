@@ -15,5 +15,6 @@ import { Item } from "src/entities/item.entity";
     controllers: [PresentationController],
     providers: [PresentationService]
     
-  })
-  export class PresentationModule {}
+})
+
+export class PresentationModule {}
