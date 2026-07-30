@@ -9,7 +9,6 @@ import { CloudinaryModule } from "src/cloudinary/cloudinary.module";
 @Module({
     imports: [
         TypeOrmModule.forFeature([User]),
-        CloudinaryModule
     ],
     controllers: [UserController],
     providers: [UserService],

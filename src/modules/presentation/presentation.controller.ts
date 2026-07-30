@@ -16,9 +16,8 @@ export class PresentationController {
     constructor(private presentationService: PresentationService) {}  
 
     @Post()
-    @UseInterceptors(FileInterceptor('thumbnail'))
-    createPresentation(@Body() createPresentationDto: CreatePresentationDto, @GetUser("id") id: number,@UploadedFile() file: Express.Multer.File) {
-        return this.presentationService.create(createPresentationDto, id, file);
+    createPresentation(@Body() createPresentationDto: CreatePresentationDto, @GetUser("id") id: number) {
+        return this.presentationService.create(createPresentationDto, id);
     }
 
     @Get()

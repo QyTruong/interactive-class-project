@@ -10,7 +10,6 @@ import { Item } from "src/entities/item.entity";
 @Module({
     imports: [
         TypeOrmModule.forFeature([Presentation, PresentationItem, Item]),
-        CloudinaryModule
     ],
     controllers: [PresentationController],
     providers: [PresentationService]

@@ -12,6 +12,7 @@ import { ItemStrategyFactory } from "./strategies/item-strategy.factory";
 import { ItemController } from "./item.controller";
 import { Question } from "src/entities/question.entity";
 import { Choice } from "src/entities/choice.entity";
+import { CloudinaryModule } from "src/cloudinary/cloudinary.module";
 
 
 @Module({
@@ -23,8 +24,9 @@ import { Choice } from "src/entities/choice.entity";
             Question,
             Choice,
             Presentation,
-            PresentationItem
-        ])
+            PresentationItem,
+        ]),
+        CloudinaryModule
     ],
     controllers: [ItemController],
     providers: [ItemService, SlideStrategy, QuizStrategy, ItemStrategyFactory]

@@ -16,7 +16,6 @@ export class PresentationService {
     constructor(
         @InjectRepository(Presentation) private presentationRepo: Repository<Presentation>,
         private dataSource: DataSource,
-        private readonly cloudinaryService: CloudinaryService
     ) {}
 
     async findAll(ownerId: number){
@@ -27,15 +26,7 @@ export class PresentationService {
         })
     }
 
-    async create(createPresentationDto: CreatePresentationDto, ownerId: number, file?: Express.Multer.File){
-        if (file){
-            try {
-                const res = await this.cloudinaryService.uploadFile(file);
-                createPresentationDto.thumbnailUrl = res.secure_url;
-            } catch (error){
-                throw new BadGatewayException('Thumbnail upload failed');
-            }
-        }
+    async create(createPresentationDto: CreatePresentationDto, ownerId: number){
         
         const presentation = this.presentationRepo.create({
             ...createPresentationDto,owner: { id: ownerId } as User

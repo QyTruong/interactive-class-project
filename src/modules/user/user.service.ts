@@ -15,7 +15,6 @@ export class UserService {
 
     constructor(
         @InjectRepository (User) private userRepo: Repository<User>,
-        private readonly cloudinaryService: CloudinaryService
     ) {}
 
     async findAll(){
@@ -56,7 +55,7 @@ export class UserService {
         return profileDto;
     }
 
-    async create(createUserDto : CreateUserDto, file?: Express.Multer.File) {
+    async create(createUserDto : CreateUserDto) {
         const usernameExisted = await this.userRepo.exists({
             where: { username: createUserDto.username, },
         });
@@ -71,15 +70,6 @@ export class UserService {
     
         if (emailExisted) {
             throw new ConflictException('Email has already existed');
-        }
-
-        if (file){
-            try {
-                const res = await this.cloudinaryService.uploadFile(file);
-                createUserDto.avatarUrl = res.secure_url;
-            } catch (error){
-                throw new BadGatewayException('Thumbnail upload failed');
-            }
         }
 
         const user = this.userRepo.create(createUserDto);

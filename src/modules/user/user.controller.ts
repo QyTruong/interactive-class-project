@@ -23,11 +23,10 @@ export class UserController {
         return this.userService.getProfile(id);
     }
 
-    @UseInterceptors(FileInterceptor('avatar'))
     @Post()
     @HttpCode(HttpStatus.CREATED)
-    createUser(@Body() createUserDto: CreateUserDto, @UploadedFile() file?: Express.Multer.File) {
-        return this.userService.create(createUserDto, file);
+    createUser(@Body() createUserDto: CreateUserDto) {
+        return this.userService.create(createUserDto);
     }
 
     @Patch(':id')

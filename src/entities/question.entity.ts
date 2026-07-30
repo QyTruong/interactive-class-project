@@ -4,7 +4,6 @@ import { Quiz } from "./quiz.entity";
 
 
 @Entity()
-@Index(["quiz", "position"], { unique: true })
 export class Question {
     
     @PrimaryGeneratedColumn()
@@ -12,9 +11,6 @@ export class Question {
 
     @Column({ type: "text" })
     content: string;
-
-    @Column()
-    position: number;
 
     @Column({ 
         nullable: true,
