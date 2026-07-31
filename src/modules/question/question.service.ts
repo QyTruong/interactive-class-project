@@ -5,6 +5,7 @@ import { Quiz } from "src/entities/quiz.entity";
 import { Question } from "src/entities/question.entity";
 import { Choice } from "src/entities/choice.entity";
 import { InjectRepository } from "@nestjs/typeorm";
+import { QuestionResponseDto } from "./dto/question-response.dto";
 
 
 
@@ -17,7 +18,7 @@ export class QuestionService {
         @InjectRepository (Question) private questionRepo: Repository<Question>
     ) {}
 
-    async getQuestionsByQuizId(quizId?: number){
+    async getQuestionsByQuizId(quizId?: number): Promise<QuestionResponseDto[]>{
         const queryBuilder = this.questionRepo
                         .createQueryBuilder("question")
                         .leftJoinAndSelect("question.choices", "choice");
@@ -28,16 +29,9 @@ export class QuestionService {
 
         const questions = await queryBuilder.getMany();
     
-        return questions.map(question => ({
-            id: question.id,
-            content: question.content,
-            imageUrl: question.imageUrl,
-            choices: question.choices.map(choice => ({
-                id: choice.id,
-                content: choice.content,
-                isCorrect: choice.isCorrect
-            })),
-        }));
+        const questionResponseDto = questions.map((q) => QuestionResponseDto.fromEntity(q));
+
+        return questionResponseDto;
     }
 
 

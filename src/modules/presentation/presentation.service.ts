@@ -9,6 +9,7 @@ import { CloudinaryService } from "src/cloudinary/cloudinary.service";
 import { UpdatePresentationItemsDto } from "./dto/update-presentation-item.dto";
 import { PresentationItem } from "src/entities/presentationItem.entity";
 import { Item } from "src/entities/item.entity";
+import { PresentationEditorDto } from "./dto/presentation-editor.dto";
 
 
 @Injectable()
@@ -24,6 +25,32 @@ export class PresentationService {
                 owner: { id: ownerId }
             }
         })
+    }
+
+    async getEditor(id: number, ownerId: number){
+        const presentation = await this.presentationRepo
+                .createQueryBuilder("presentation")
+                .leftJoinAndSelect(
+                    "presentation.presentationItems",
+                    "presentationItem",
+                )
+                .leftJoinAndSelect(
+                    "presentationItem.item",
+                    "item",
+                )
+                .where("presentation.id = :id", { id })
+                .andWhere("presentation.ownerId = :ownerId", {
+                    ownerId,
+                })
+                .orderBy("presentationItem.position", "ASC")
+                .getOne();
+
+        if (!presentation)
+            throw new NotFoundException("Presentation not found");
+
+        presentation.presentationItems.sort((a, b) => a.position - b.position)
+
+        return presentation;
     }
 
     async create(createPresentationDto: CreatePresentationDto, ownerId: number){

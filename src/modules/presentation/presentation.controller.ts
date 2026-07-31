@@ -15,14 +15,19 @@ export class PresentationController {
 
     constructor(private presentationService: PresentationService) {}  
 
-    @Post()
-    createPresentation(@Body() createPresentationDto: CreatePresentationDto, @GetUser("id") id: number) {
-        return this.presentationService.create(createPresentationDto, id);
+    @Get(":id/editor")
+    getPresentationEditor(@Param("id", ParseIntPipe) id: number, @GetUser("id") ownerId: number){
+        return this.presentationService.getEditor(id, ownerId);
     }
 
     @Get()
     getPresentations(@GetUser("id") ownerId: number) {
         return this.presentationService.findAll(ownerId);
+    }
+
+    @Post()
+    createPresentation(@Body() createPresentationDto: CreatePresentationDto, @GetUser("id") id: number) {
+        return this.presentationService.create(createPresentationDto, id);
     }
 
     @Patch(":id")
