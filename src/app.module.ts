@@ -9,6 +9,7 @@ import { AuthModule } from './auth/auth.module';
 import { CloudinaryModule } from './cloudinary/cloudinary.module';
 import { PresentationModule } from './modules/presentation/presentation.module';
 import { ItemModule } from './modules/item/item.module';
+import { QuestionModule } from './modules/question/question.module';
 
 
 
@@ -20,6 +21,7 @@ import { ItemModule } from './modules/item/item.module';
     AuthModule,
     PresentationModule,
     ItemModule,
+    QuestionModule,
     CloudinaryModule
   ],
   controllers: [AppController],

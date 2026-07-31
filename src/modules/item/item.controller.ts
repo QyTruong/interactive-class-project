@@ -6,7 +6,7 @@ import { ItemType } from "src/entities/enums/presentation-type.enum";
 import { CreateSlideDto } from "./dto/create-slide.dto";
 import { CreateQuizDto } from "./dto/create-quiz.dto";
 import { FileInterceptor } from "@nestjs/platform-express";
-import { CreateQuestionDto } from "./dto/create-question.dto";
+import { CreateQuestionDto } from "../question/dto/create-question.dto";
 
 
 @Controller("items")
@@ -37,11 +37,5 @@ export class ItemController {
     @Delete(":id")
     attachItem(@Param("id", ParseIntPipe) id: number, @GetUser("id") ownerId: number){
         return this.itemService.deleteItem(ownerId, id);
-    }
-
-    @HttpCode(HttpStatus.CREATED)
-    @Post("quizzes/:id/questions")
-    createQuestion(@Param("id", ParseIntPipe) quizId: number, @Body() createQuestionDto: CreateQuestionDto){
-        return this.itemService.createQuestion(quizId, createQuestionDto);
     }
 }

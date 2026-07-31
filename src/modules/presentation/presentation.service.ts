@@ -21,7 +21,7 @@ export class PresentationService {
     async findAll(ownerId: number){
         return this.presentationRepo.find({
             where: {
-                owner: { id: ownerId } as User
+                owner: { id: ownerId }
             }
         })
     }

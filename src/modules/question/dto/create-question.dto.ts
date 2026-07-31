@@ -1,5 +1,5 @@
 import { Type } from "class-transformer";
-import { IsArray, IsBoolean, IsOptional, IsString, ValidateNested } from "class-validator";
+import { IsArray, IsBoolean, IsInt, IsOptional, IsString, ValidateNested } from "class-validator";
 
 class CreateChoiceDto {
     @IsString()
@@ -8,7 +8,6 @@ class CreateChoiceDto {
     @IsBoolean()
     isCorrect: boolean;
 }
-
 
 export class CreateQuestionDto {
 
@@ -23,4 +22,9 @@ export class CreateQuestionDto {
     @ValidateNested({ each: true })
     @Type(() => CreateChoiceDto)
     choices: CreateChoiceDto[];
+
+    @IsOptional()
+    @Type(() => Number)
+    @IsInt()
+    quizId: number;
 }
