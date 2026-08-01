@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, ParseIntPipe, Post, UploadedFile, UseGuards, UseInterceptors } from "@nestjs/common";
+import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, ParseIntPipe, Patch, Post, UploadedFile, UseGuards, UseInterceptors } from "@nestjs/common";
 import { JwtAuthGuard } from "src/auth/guards/jwt-auth/jwt-auth.guard";
 import { ItemService } from "./item.service";
 import { GetUser } from "src/auth/decorators/get-user.decorator";
@@ -7,6 +7,7 @@ import { CreateSlideDto } from "./dto/create-slide.dto";
 import { CreateQuizDto } from "./dto/create-quiz.dto";
 import { FileInterceptor } from "@nestjs/platform-express";
 import { CreateQuestionDto } from "../question/dto/create-question.dto";
+import { UpdateSlideDto } from "./dto/update-slide.dto";
 
 
 @Controller("items")
@@ -37,5 +38,11 @@ export class ItemController {
     @Delete(":id")
     attachItem(@Param("id", ParseIntPipe) id: number, @GetUser("id") ownerId: number){
         return this.itemService.deleteItem(ownerId, id);
+    }
+
+    @HttpCode(HttpStatus.OK)
+    @Patch(":id/slide")
+    updateSlide(@Param("id", ParseIntPipe) id: number, @Body() updateSlideDto: UpdateSlideDto){
+        return this.itemService.updateSlide(id, updateSlideDto);
     }
 }

@@ -1,14 +1,16 @@
 import { BadGatewayException, Injectable, NotFoundException } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import { Presentation } from "src/entities/presentation.entity";
-import { DataSource, EntityManager, Repository } from "typeorm";
+import { DataSource, EntityManager, In, Repository } from "typeorm";
 import { CreatePresentationDto } from "./dto/create-presentation.dto";
 import { User } from "src/entities/user.entity";
 import { UpdatePresentationDto } from "./dto/update-presentation.dto";
-import { CloudinaryService } from "src/cloudinary/cloudinary.service";
 import { UpdatePresentationItemsDto } from "./dto/update-presentation-item.dto";
 import { PresentationItem } from "src/entities/presentationItem.entity";
 import { Item } from "src/entities/item.entity";
+import { ItemType } from "src/entities/enums/presentation-type.enum";
+import { Quiz } from "src/entities/quiz.entity";
+import { Slide } from "src/entities/slide.entity";
 import { PresentationEditorDto } from "./dto/presentation-editor.dto";
 
 
@@ -16,6 +18,8 @@ import { PresentationEditorDto } from "./dto/presentation-editor.dto";
 export class PresentationService {
     constructor(
         @InjectRepository(Presentation) private presentationRepo: Repository<Presentation>,
+        @InjectRepository(Quiz) private quizRepo: Repository<Quiz>,
+        @InjectRepository(Slide) private slideRepo: Repository<Slide>,
         private dataSource: DataSource,
     ) {}
 
@@ -29,26 +33,31 @@ export class PresentationService {
 
     async getEditor(id: number, ownerId: number){
         const presentation = await this.presentationRepo
-                .createQueryBuilder("presentation")
-                .leftJoinAndSelect(
-                    "presentation.presentationItems",
-                    "presentationItem",
-                )
-                .leftJoinAndSelect(
-                    "presentationItem.item",
-                    "item",
-                )
-                .where("presentation.id = :id", { id })
-                .andWhere("presentation.ownerId = :ownerId", {
-                    ownerId,
-                })
-                .orderBy("presentationItem.position", "ASC")
-                .getOne();
-
-        if (!presentation)
-            throw new NotFoundException("Presentation not found");
-
-        presentation.presentationItems.sort((a, b) => a.position - b.position)
+                        .createQueryBuilder("presentation")
+                        .leftJoinAndSelect(
+                            "presentation.presentationItems",
+                            "presentationItem",
+                        )
+                        .leftJoinAndSelect(
+                            "presentationItem.item",
+                            "item",
+                        )
+                        .leftJoinAndMapOne(
+                            "item.slide",
+                            Slide,
+                            "slide",
+                            "slide.id = item.id",
+                        )
+                        .leftJoinAndMapOne(
+                            "item.quiz",
+                            Quiz,
+                            "quiz",
+                            "quiz.id = item.id",
+                        )
+                        .where("presentation.id = :id", { id })
+                        .andWhere("presentation.ownerId = :ownerId", { ownerId })
+                        .orderBy("presentationItem.position", "ASC")
+                        .getOne();
 
         return presentation;
     }
@@ -158,6 +167,8 @@ export class PresentationService {
             await manager.save(saveList)
         });
     }
+
+    
 
     private async checkPresentation(manager: EntityManager, ownerId: number, presentationId: number): Promise<void>{
         const exits = await manager.exists(Presentation, {

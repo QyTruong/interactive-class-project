@@ -30,14 +30,14 @@ export class PresentationController {
         return this.presentationService.create(createPresentationDto, id);
     }
 
-    @Patch(":id")
-    updatePresentation(@Param("id", ParseIntPipe) id: number, @Body() updatePresentationDto: UpdatePresentationDto) {
-        return this.presentationService.update(updatePresentationDto, id);
-    }
-
     @Put(":id/items")
     updatePresentationItems(@GetUser("id") ownerId: number, @Param("id", ParseIntPipe) id: number,  @Body() updatePresentationItemsDto: UpdatePresentationItemsDto) {
         return this.presentationService.updatePresentationItems(ownerId, id, updatePresentationItemsDto);
+    }
+
+    @Patch(":id")
+    updatePresentation(@Param("id", ParseIntPipe) id: number, @Body() updatePresentationDto: UpdatePresentationDto) {
+        return this.presentationService.update(updatePresentationDto, id);
     }
     
     @HttpCode(HttpStatus.NO_CONTENT)

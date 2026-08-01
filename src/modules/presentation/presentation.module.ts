@@ -6,10 +6,12 @@ import { PresentationService } from "./presentation.service";
 import { CloudinaryModule } from "src/cloudinary/cloudinary.module";
 import { PresentationItem } from "src/entities/presentationItem.entity";
 import { Item } from "src/entities/item.entity";
+import { Quiz } from "src/entities/quiz.entity";
+import { Slide } from "src/entities/slide.entity";
 
 @Module({
     imports: [
-        TypeOrmModule.forFeature([Presentation, PresentationItem, Item]),
+        TypeOrmModule.forFeature([Presentation, PresentationItem, Item, Quiz, Slide]),
     ],
     controllers: [PresentationController],
     providers: [PresentationService]

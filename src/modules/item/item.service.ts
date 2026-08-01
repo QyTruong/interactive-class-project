@@ -10,6 +10,8 @@ import { Question } from "src/entities/question.entity";
 import { Choice } from "src/entities/choice.entity";
 import { Quiz } from "src/entities/quiz.entity";
 import { InjectRepository } from "@nestjs/typeorm";
+import { UpdateSlideDto } from "./dto/update-slide.dto";
+import { Slide } from "src/entities/slide.entity";
 
 
 
@@ -18,6 +20,7 @@ export class ItemService {
 
     constructor(
         @InjectRepository (Quiz) private quizRepo: Repository<Quiz>,
+        @InjectRepository (Slide) private slideRepo: Repository<Slide>,
         private dataSource: DataSource,
         private itemStrategyFactory: ItemStrategyFactory,
     ) {}
@@ -70,5 +73,19 @@ export class ItemService {
     
             await manager.remove(item);
         });
+    }
+
+    async updateSlide(id: number, updateSlideDto: UpdateSlideDto): Promise<Slide>{
+        const slide = await this.slideRepo.findOne({
+            where: { id }
+        });
+
+        if (!slide){
+            throw new NotFoundException("Slide not found")
+        }
+
+        Object.assign(slide, updateSlideDto);
+
+        return await this.slideRepo.save(slide);
     }
 }
