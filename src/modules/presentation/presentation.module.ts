@@ -8,13 +8,14 @@ import { PresentationItem } from "src/entities/presentationItem.entity";
 import { Item } from "src/entities/item.entity";
 import { Quiz } from "src/entities/quiz.entity";
 import { Slide } from "src/entities/slide.entity";
+import { PresentationGateway } from "./presentation.gateway";
 
 @Module({
     imports: [
         TypeOrmModule.forFeature([Presentation, PresentationItem, Item, Quiz, Slide]),
     ],
     controllers: [PresentationController],
-    providers: [PresentationService]
+    providers: [PresentationService, PresentationGateway]
     
 })
 
