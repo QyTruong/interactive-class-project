@@ -29,9 +29,13 @@ export class PresentationGateway implements OnGatewayConnection, OnGatewayDiscon
 
     @SubscribeMessage('join-presentation')
     async handleJoinPresentation(@ConnectedSocket() client: Socket, @MessageBody() body: { presentationId: number }) {
-        const room = this.getRoomName(body.presentationId);
+        console.log('join-presentation received', client.id);
 
+        const room = this.getRoomName(body.presentationId);
+    
         await client.join(room);
+    
+        console.log('emit joined-presentation');
 
         client.emit('joined-presentation', {
             presentationId: body.presentationId,
@@ -47,6 +51,15 @@ export class PresentationGateway implements OnGatewayConnection, OnGatewayDiscon
         client.emit('left-presentation', {
             presentationId: body.presentationId,
         });
+    }
+
+
+    @SubscribeMessage('slide-changed')
+    handleSlideChanged(@ConnectedSocket() client: Socket, @MessageBody() body: { presentationId: number; indexh: number; indexv: number}){
+
+        const room = this.getRoomName(body.presentationId);
+
+        client.to(room).emit('slide-changed', body);
     }
 
 }

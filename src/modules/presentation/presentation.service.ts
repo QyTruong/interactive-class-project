@@ -31,7 +31,7 @@ export class PresentationService {
         })
     }
 
-    async getEditor(id: number, ownerId: number){
+    async getPresentationDetail(id: number){
         const presentation = await this.presentationRepo
                         .createQueryBuilder("presentation")
                         .leftJoinAndSelect(
@@ -55,7 +55,6 @@ export class PresentationService {
                             "quiz.id = item.id",
                         )
                         .where("presentation.id = :id", { id })
-                        .andWhere("presentation.ownerId = :ownerId", { ownerId })
                         .orderBy("presentationItem.position", "ASC")
                         .getOne();
 

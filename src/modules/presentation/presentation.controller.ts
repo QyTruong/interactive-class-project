@@ -15,9 +15,9 @@ export class PresentationController {
 
     constructor(private presentationService: PresentationService) {}  
 
-    @Get(":id/editor")
-    getPresentationEditor(@Param("id", ParseIntPipe) id: number, @GetUser("id") ownerId: number){
-        return this.presentationService.getEditor(id, ownerId);
+    @Get(":id/")
+    retrievePresentation(@Param("id", ParseIntPipe) id: number){
+        return this.presentationService.getPresentationDetail(id);
     }
 
     @Get()
