@@ -4,7 +4,6 @@ import { Presentation } from "./presentation.entity";
 import { PresentationItem } from "./presentationItem.entity";
 
 
-@Unique(["presentation"])
 @Entity()
 export class Session {
     @PrimaryGeneratedColumn()
@@ -28,9 +27,14 @@ export class Session {
     presentation: Presentation;
 
     @Column({
-        default: 1,
+        default: 0,
     })
-    currentPosition: number;
+    indexh: number;
+
+    @Column({
+        default: 0,
+    })
+    indexv: number;
 
     @CreateDateColumn()
     createdAt: Date;

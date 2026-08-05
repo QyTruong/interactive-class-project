@@ -12,6 +12,7 @@ import { Presentation } from "src/entities/presentation.entity";
     ],
     controllers: [SessionController],
     providers: [SessionService],
+    exports: [SessionService]
 
 })
 export class SessionModule {}

@@ -1,5 +1,8 @@
-import { ConnectedSocket, MessageBody, OnGatewayConnection, OnGatewayDisconnect, SubscribeMessage, WebSocketGateway, WebSocketServer } from "@nestjs/websockets";
+import { ConnectedSocket, MessageBody, OnGatewayConnection, OnGatewayDisconnect, SubscribeMessage, WebSocketGateway, WebSocketServer, WsException } from "@nestjs/websockets";
 import { Server, Socket } from 'socket.io';
+import { JoinSessionDto } from "./dto/join-session.dto";
+import { ChangeSlideDto } from "./dto/change-slide.dto";
+import { SessionService } from "../session/session.service";
 
 
 @WebSocketGateway({
@@ -11,6 +14,8 @@ import { Server, Socket } from 'socket.io';
 
 export class PresentationGateway implements OnGatewayConnection, OnGatewayDisconnect {
     
+    constructor(private readonly sessionService: SessionService) {}
+
     @WebSocketServer()
     server: Server;
 
@@ -23,43 +28,61 @@ export class PresentationGateway implements OnGatewayConnection, OnGatewayDiscon
     }
     
 
-    private getRoomName(presentationId: number) {
-        return `presentation:${presentationId}`;
+    private getRoomName(code: string) {
+        return `session:${code}`;
     }
 
-    @SubscribeMessage('join-presentation')
-    async handleJoinPresentation(@ConnectedSocket() client: Socket, @MessageBody() body: { presentationId: number }) {
-        console.log('join-presentation received', client.id);
+    @SubscribeMessage('join-session')
+    async handleJoinPresentation(@ConnectedSocket() client: Socket, @MessageBody() body: JoinSessionDto) {
 
-        const room = this.getRoomName(body.presentationId);
-    
-        await client.join(room);
-    
-        console.log('emit joined-presentation');
+        try {
 
-        client.emit('joined-presentation', {
-            presentationId: body.presentationId,
-        });
+            const session = await this.sessionService.findByCode(body.code);
+            const room = this.getRoomName(session.code);
+            await client.join(room);
+
+            client.emit('joined-session', {
+                sessionId: session.id,
+                code: session.code,
+                indexh: session.indexh,
+                indexv: session.indexv,
+                status: session.status
+            });
+
+        } catch(ex) {
+            throw new WsException(ex.message);
+        }
+
     }
 
-    @SubscribeMessage('leave-presentation')
-    async handleLeavePresentation(@ConnectedSocket() client: Socket, @MessageBody() body: { presentationId: number }) {
-        const room = this.getRoomName(body.presentationId);
+    @SubscribeMessage('leave-session')
+    async handleLeavePresentation(@ConnectedSocket() client: Socket, @MessageBody() body: JoinSessionDto) {
+
+        const room = this.getRoomName(body.code);
 
         await client.leave(room);
 
-        client.emit('left-presentation', {
-            presentationId: body.presentationId,
+        client.emit('left-session', {
+            code: body.code
         });
     }
 
 
-    @SubscribeMessage('slide-changed')
-    handleSlideChanged(@ConnectedSocket() client: Socket, @MessageBody() body: { presentationId: number; indexh: number; indexv: number}){
+    @SubscribeMessage('change-slide')
+    async handleChangeSlide(@MessageBody() body: ChangeSlideDto){
+        try {
+            const session = await this.sessionService.updateCurrentPosition(body.sessionId, body.indexh, body.indexv);
+      
+            const room = this.getRoomName(session.code);
+      
+            this.server.to(room).emit("slide-changed", {
+                indexh: body.indexh,
+                indexv: body.indexv
+            });
 
-        const room = this.getRoomName(body.presentationId);
-
-        client.to(room).emit('slide-changed', body);
+          } catch (error) {
+            throw new WsException(error.message);
+          }
     }
 
 }

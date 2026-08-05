@@ -31,7 +31,8 @@ export class SessionService {
 
         const curSession = await this.sessionRepo.findOne({
             where: {
-              presentation: { id: presentationId },
+                presentation: { id: presentationId },
+                status: SessionStatus.LIVE
             },
         });
 
@@ -49,7 +50,10 @@ export class SessionService {
 
     async findByCode(code: string){
         const session = await this.sessionRepo.findOne({
-            where: { code },
+            where: { 
+                code,
+                status: SessionStatus.LIVE
+            },
             relations: {
                 presentation: true
             }
@@ -62,14 +66,18 @@ export class SessionService {
         return session;
     }
 
-    async updateCurrentPosition(sessionId: number, position: number) {
-        const session = await this.sessionRepo.findOne({ where: { id: sessionId } });
+    async updateCurrentPosition(sessionId: number, indexh: number, indexv: number) {
+        const session = await this.sessionRepo.findOne({ 
+            where: { id: sessionId } 
+        });
         
         if (!session) {
-          throw new NotFoundException('Session not found');
+            throw new NotFoundException('Session not found');
         }
     
-        session.currentPosition = position;
+        session.indexh = indexh;
+        session.indexv = indexv;
+
         return this.sessionRepo.save(session);
     }
     
@@ -83,7 +91,8 @@ export class SessionService {
         }
     
         session.status = SessionStatus.ENDED;
-        return this.sessionRepo.save(session); // Không xóa
+        
+        return this.sessionRepo.save(session);
     }
 
     async reset(presentationId: number) {
