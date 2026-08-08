@@ -11,6 +11,7 @@ import { PresentationModule } from './modules/presentation/presentation.module';
 import { ItemModule } from './modules/item/item.module';
 import { QuestionModule } from './modules/question/question.module';
 import { SessionModule } from './modules/session/session.module';
+import { HocuspocusModule } from './modules/hocuspocus/hocuspocus.module';
 
 
 
@@ -24,7 +25,8 @@ import { SessionModule } from './modules/session/session.module';
     ItemModule,
     QuestionModule,
     SessionModule,
-    CloudinaryModule
+    CloudinaryModule,
+    HocuspocusModule
   ],
   controllers: [AppController],
   providers: [AppService],
