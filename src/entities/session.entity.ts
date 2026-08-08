@@ -1,7 +1,7 @@
 import { Column, CreateDateColumn, Entity, JoinColumn, ManyToOne, OneToMany, PrimaryGeneratedColumn, Unique, UpdateDateColumn } from "typeorm";
 import { SessionStatus } from "./enums/session-status.enum";
 import { Presentation } from "./presentation.entity";
-import { PresentationItem } from "./presentationItem.entity";
+import { Participant } from "./participant.entity";
 
 
 @Entity()
@@ -25,6 +25,9 @@ export class Session {
     })
     @JoinColumn()
     presentation: Presentation;
+
+    @OneToMany(() => Participant, participant => participant.session)
+    participants: Participant[];
 
     @Column({
         default: 0,

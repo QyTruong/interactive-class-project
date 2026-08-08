@@ -1,16 +1,16 @@
-import { Injectable } from "@nestjs/common";
-import { ConfigService } from "@nestjs/config";
+// import { Injectable } from "@nestjs/common";
+// import { ConfigService } from "@nestjs/config";
 
 
-@Injectable()
-export class AppConfigService {
-    constructor(private readonly configService: ConfigService) {}
+// @Injectable()
+// export class AppConfigService {
+//     constructor(private readonly configService: ConfigService) {}
 
-    get env() {
-        return this.configService.get('app.env');
-    }
+//     get env() {
+//         return this.configService.get('app.env');
+//     }
     
-    get port() {
-        return this.configService.get('app.port')
-    }
-}
+//     get port() {
+//         return this.configService.get('app.port')
+//     }
+// }

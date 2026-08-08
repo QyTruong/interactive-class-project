@@ -1,22 +1,23 @@
-import { Global, Module } from "@nestjs/common";
+import { Module } from "@nestjs/common";
 import { ConfigModule, ConfigService } from "@nestjs/config";
 import appConfig from "./app.config";
-import { AppConfigService } from "./appConfig.service";
-import Joi from "joi";
+import databaseConfig from "../database/database.config";
 
-@Global()
+const environment = process.env.NODE_ENV || 'development';
+
 @Module({
     imports: [
         ConfigModule.forRoot({
-            load: [appConfig],
-            validationSchema: Joi.object({
-                APP_ENV: Joi.string().required(),
-                APP_PORT: Joi.number().required(),
-            }),
+            isGlobal: true,
+            envFilePath: [
+                `.env.${environment}.local`,
+                `.env.${environment}`,
+                '.env',
+            ],
+            load: [appConfig, databaseConfig],
         }),
     ],
-    providers: [ConfigService, AppConfigService],
-    exports: [ConfigService, AppConfigService],
+    exports: [ConfigModule],
 })
 
 export class AppConfigModule {}
