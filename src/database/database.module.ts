@@ -1,19 +1,19 @@
 import { Module } from '@nestjs/common';
-import { TypeOrmModule } from '@nestjs/typeorm';
-import { DatabaseConfigModule } from 'src/config/database/databaseConfig.module';
-import { DatabaseConfigService } from 'src/config/database/databaseConfig.service';
+import { ConfigModule, ConfigService } from '@nestjs/config';
+import { TypeOrmModule, TypeOrmModuleOptions } from '@nestjs/typeorm';
+import databaseConfig from 'src/config/database/database.config';
 
 
 @Module({
     imports: [
         TypeOrmModule.forRootAsync({
-            inject: [DatabaseConfigService],
-            imports: [DatabaseConfigModule],
-            useFactory: (configService: DatabaseConfigService) => {
-                return configService.connections;
+            inject: [ConfigService],
+            useFactory: (configService: ConfigService) => {
+                return configService.get('database') as TypeOrmModuleOptions;
             }
         })
     ],
+    exports: [TypeOrmModule]
 })
 
 export class DatabaseModule {}

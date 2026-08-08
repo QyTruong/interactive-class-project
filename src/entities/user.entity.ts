@@ -4,6 +4,7 @@ import * as bcrypt from 'bcrypt';
 import { Exclude } from "class-transformer";
 import { Presentation } from "./presentation.entity";
 import { Item } from "./item.entity";
+import { Participant } from "./participant.entity";
 
 @Entity()
 export class User {
@@ -47,6 +48,9 @@ export class User {
 
     @OneToMany(() => Item, (item) => item.owner)
     items: Item[];
+
+    @OneToMany(() => Participant, participant => participant.user)
+    participants: Participant[];
 
     @Column({ nullable: true })
     hashedRefreshToken: string;
