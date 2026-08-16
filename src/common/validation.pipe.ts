@@ -9,15 +9,11 @@ export class ValidationPipe implements PipeTransform<any> {
     async transform(value: any, metadata: ArgumentMetadata) {
     const { metatype } = metadata;
 
-    // Bỏ qua các kiểu dữ liệu nguyên thủy
     if (!metatype || !this.toValidate(metatype)) {
       return value;
     }
-
-    // Chuyển object sang DTO instance
     const object = plainToInstance(metatype, value);
 
-    // Validate
     const errors = await validate(object, {
       whitelist: true,
       forbidNonWhitelisted: true,

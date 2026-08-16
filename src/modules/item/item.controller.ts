@@ -8,18 +8,26 @@ import { CreateQuizDto } from "./dto/create-quiz.dto";
 import { FileInterceptor } from "@nestjs/platform-express";
 import { CreateQuestionDto } from "../question/dto/create-question.dto";
 import { UpdateSlideDto } from "./dto/update-slide.dto";
+import { UpdateQuizDto } from "./dto/update-quiz.dto";
+import { QuestionService } from "../question/question.service";
 
 
 @Controller("items")
 @UseGuards(JwtAuthGuard)
 export class ItemController {
 
-    constructor(private readonly itemService: ItemService) {}
+    constructor(private readonly itemService: ItemService, private readonly questionService: QuestionService) {}
 
     @HttpCode(HttpStatus.OK)
     @Get("quizzes")
     getQuizzes(@GetUser("id") ownerId: number){
         return this.itemService.getQuizzes(ownerId);
+    }
+
+    @HttpCode(HttpStatus.OK)
+    @Get("quizzes/:id/questions")
+    getQuestions(@Param('id', ParseIntPipe) quizId: number){
+        return this.questionService.getQuestionsByQuizId(quizId);
     }
 
     @HttpCode(HttpStatus.CREATED)
@@ -36,13 +44,19 @@ export class ItemController {
 
     @HttpCode(HttpStatus.NO_CONTENT)
     @Delete(":id")
-    attachItem(@Param("id", ParseIntPipe) id: number, @GetUser("id") ownerId: number){
+    deleteItem(@Param("id", ParseIntPipe) id: number, @GetUser("id") ownerId: number){
         return this.itemService.deleteItem(ownerId, id);
     }
 
     @HttpCode(HttpStatus.OK)
     @Patch(":id/slide")
-    updateSlide(@Param("id", ParseIntPipe) id: number, @Body() updateSlideDto: UpdateSlideDto){
-        return this.itemService.updateSlide(id, updateSlideDto);
+    updateSlide(@Param("id", ParseIntPipe) id: number, @GetUser('id') ownerId: number, @Body() updateSlideDto: UpdateSlideDto){
+        return this.itemService.updateItem(id, ownerId, updateSlideDto);
+    }
+
+    @HttpCode(HttpStatus.OK)
+    @Patch(":id/quiz")
+    updateQuiz(@Param("id", ParseIntPipe) id: number, @GetUser('id') ownerId: number, @Body() updateQuizDto: UpdateQuizDto){
+        return this.itemService.updateItem(id, ownerId, updateQuizDto);
     }
 }

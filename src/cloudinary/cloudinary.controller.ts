@@ -1,8 +1,10 @@
-import { BadRequestException, Controller, FileTypeValidator, ParseFilePipe, Post, UploadedFile, UseInterceptors } from "@nestjs/common";
+import { BadRequestException, Controller, FileTypeValidator, ParseFilePipe, Post, UploadedFile, UseGuards, UseInterceptors } from "@nestjs/common";
 import { FileInterceptor } from "@nestjs/platform-express";
 import { CloudinaryService } from "./cloudinary.service";
+import { JwtAuthGuard } from "src/auth/guards/jwt-auth/jwt-auth.guard";
 
 @Controller("uploads")
+@UseGuards(JwtAuthGuard)
 export class CloudinaryController {
 
     constructor(private readonly cloudinaryService: CloudinaryService) {}

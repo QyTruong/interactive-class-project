@@ -7,7 +7,7 @@ export class HocuspocusService implements OnModuleInit, OnModuleDestroy{
     private server: Server;
 
     onModuleInit() {
-    this.server = new Server({
+      this.server = new Server({
         port: 1234
       });
   

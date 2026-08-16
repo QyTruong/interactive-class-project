@@ -12,9 +12,9 @@ export class QuestionController {
     constructor(private questionService: QuestionService) {}  
 
     @HttpCode(HttpStatus.OK)
-    @Get()
-    getQuestions(@Query() getQuetionDto: GetQuestionDto){
-        return this.questionService.getQuestionsByQuizId(getQuetionDto.quizId);
+    @Get(':id')
+    getQuestion(@Param('id', ParseIntPipe) id: number){
+        return this.questionService.getQuestionById(id);
     }
 
     @HttpCode(HttpStatus.CREATED)

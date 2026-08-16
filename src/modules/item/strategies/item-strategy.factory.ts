@@ -11,7 +11,7 @@ export class ItemStrategyFactory {
         private readonly quizStrategy: QuizStrategy,
     ) {}
 
-    get(type: ItemType): ItemStrategy<any, any> {
+    get(type: ItemType): ItemStrategy<any, any, any> {
         switch(type){
             case ItemType.SLIDE:
                 return this.slideStrategy;
