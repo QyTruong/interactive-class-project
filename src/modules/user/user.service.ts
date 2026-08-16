@@ -45,8 +45,8 @@ export class UserService {
 
         profileDto.id = user.id;
         profileDto.username = user.username;
-        profileDto.firstName = user.firstname;
-        profileDto.lastName = user.lastname;
+        profileDto.firstname = user.firstname;
+        profileDto.lastname = user.lastname;
         profileDto.email = user.email;
         profileDto.avatarUrl = user.avatarUrl;
         profileDto.role = user.role;

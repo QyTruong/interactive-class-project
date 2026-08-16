@@ -2,6 +2,7 @@ import { Module } from "@nestjs/common";
 import { ConfigModule, ConfigService } from "@nestjs/config";
 import appConfig from "./app.config";
 import databaseConfig from "../database/database.config";
+import redisConfig from "../redis/redis.config";
 
 const environment = process.env.NODE_ENV || 'development';
 
@@ -14,7 +15,7 @@ const environment = process.env.NODE_ENV || 'development';
                 `.env.${environment}`,
                 '.env',
             ],
-            load: [appConfig, databaseConfig],
+            load: [appConfig, databaseConfig, redisConfig],
         }),
     ],
     exports: [ConfigModule],

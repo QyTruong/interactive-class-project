@@ -18,14 +18,24 @@ export class QuestionService {
         @InjectRepository (Question) private questionRepo: Repository<Question>
     ) {}
 
+    async getQuestionById(id: number): Promise<QuestionResponseDto>{
+        const queryBuilder = this.questionRepo
+                        .createQueryBuilder("question")
+                        .leftJoinAndSelect("question.choices", "choice")
+                        .where("question.id = :id", { id });
+
+        const question = await queryBuilder.getOne();
+
+        const questionResponseDto = QuestionResponseDto.fromEntity(question);
+
+        return questionResponseDto;
+    }
+
     async getQuestionsByQuizId(quizId?: number): Promise<QuestionResponseDto[]>{
         const queryBuilder = this.questionRepo
                         .createQueryBuilder("question")
-                        .leftJoinAndSelect("question.choices", "choice");
-
-        if (quizId) {
-            queryBuilder.andWhere("question.quizId = :quizId", { quizId });
-        }
+                        .leftJoinAndSelect("question.choices", "choice")
+                        .where("question.quizId = :quizId", { quizId });
 
         const questions = await queryBuilder.getMany();
     

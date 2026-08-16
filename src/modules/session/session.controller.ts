@@ -2,8 +2,6 @@ import { Body, Controller, Delete, Get, Param, ParseIntPipe, Patch, Post, UseGua
 import { SessionService } from "./session.service";
 import { JwtAuthGuard } from "src/auth/guards/jwt-auth/jwt-auth.guard";
 import { GetUser } from "src/auth/decorators/get-user.decorator";
-import { UpdateCurrentPositionDto } from "./dto/update-session.dto";
-
 
 
 @Controller()

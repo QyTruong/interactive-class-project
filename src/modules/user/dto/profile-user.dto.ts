@@ -7,9 +7,9 @@ export class UserProfileDto {
 
     username: string;
 
-    firstName: string;
+    firstname: string;
 
-    lastName: string;
+    lastname: string;
 
     email: string;
 

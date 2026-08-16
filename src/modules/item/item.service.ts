@@ -75,17 +75,24 @@ export class ItemService {
         });
     }
 
-    async updateSlide(id: number, updateSlideDto: UpdateSlideDto): Promise<Slide>{
-        const slide = await this.slideRepo.findOne({
-            where: { id }
+    async updateItem<U, R>(id: number, ownerId: number, dto: U): Promise<R>{
+        return this.dataSource.transaction(async (manager) => {
+            const item = await manager.findOne(Item, {
+                where: { 
+                    id: id, 
+                    owner: { id: ownerId } 
+                }
+            });
+
+            if (!item) {
+                throw new NotFoundException(`Item not found`);
+            }
+
+            const itemStrategy = this.itemStrategyFactory.get(item.type);
+
+            const concreteItem = await itemStrategy.update(manager, item.id, dto);
+
+            return concreteItem;
         });
-
-        if (!slide){
-            throw new NotFoundException("Slide not found")
-        }
-
-        Object.assign(slide, updateSlideDto);
-
-        return await this.slideRepo.save(slide);
     }
 }

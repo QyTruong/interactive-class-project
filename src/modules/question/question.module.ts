@@ -11,7 +11,8 @@ import { QuestionController } from "./question.controller";
         TypeOrmModule.forFeature([Question]),
     ],
     providers: [QuestionService],
-    controllers: [QuestionController]
+    controllers: [QuestionController],
+    exports: [QuestionService]
 })
 
 export class QuestionModule {}
