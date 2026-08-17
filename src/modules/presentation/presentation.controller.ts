@@ -6,17 +6,25 @@ import { GetUser } from "src/auth/decorators/get-user.decorator";
 import { UpdatePresentationDto } from "./dto/update-presentation.dto";
 import { FileInterceptor } from "@nestjs/platform-express";
 import { UpdatePresentationItemsDto } from "./dto/update-presentation-item.dto";
+import { OwnershipGuard } from "src/auth/guards/owner/ownership.guard";
+import { RequireOwnership } from "src/auth/decorators/ownership.decorator";
 
 
 
 @Controller('presentations')
-@UseGuards(JwtAuthGuard)
+@UseGuards(JwtAuthGuard, OwnershipGuard)
 export class PresentationController {
 
     constructor(private presentationService: PresentationService) {}  
 
-    @Get(":id/")
-    retrievePresentation(@Param("id", ParseIntPipe) id: number){
+    @RequireOwnership('Presentation')
+    @Get(":id/host")
+    getPresentationForHost(@Param("id", ParseIntPipe) id: number){
+        return this.presentationService.getPresentationDetail(id);
+    }
+
+    @Get(":id/participant")
+    getPresentationForParticipant(@Param("id", ParseIntPipe) id: number){
         return this.presentationService.getPresentationDetail(id);
     }
 

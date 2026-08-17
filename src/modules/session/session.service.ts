@@ -1,6 +1,7 @@
-import { Injectable, NotFoundException } from "@nestjs/common";
+import { ForbiddenException, Injectable, NotFoundException } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import { SessionStatus } from "src/entities/enums/session-status.enum";
+import { Participant } from "src/entities/participant.entity";
 import { Presentation } from "src/entities/presentation.entity";
 import { Session } from "src/entities/session.entity";
 import { Repository } from "typeorm";
@@ -11,11 +12,13 @@ export class SessionService {
     constructor(
         @InjectRepository(Session) private sessionRepo: Repository<Session>,
         @InjectRepository(Presentation) private presentationRepo: Repository<Presentation>,
+        @InjectRepository(Participant) private participantRepo: Repository<Participant>
     ) {}
 
     private generateCode(): string {
         return Math.random().toString(36).substring(2, 8).toUpperCase();
     }
+
 
     async createOrResume(presentationId: number, ownerId: number){
         const presentation = await this.presentationRepo.findOne({
@@ -81,32 +84,19 @@ export class SessionService {
         return this.sessionRepo.save(session);
     }
     
-    async end(sessionId: number) {
-        const session = await this.sessionRepo.findOne({ 
-            where: { id: sessionId } 
-        });
+    async end(code: string, ownerId: number) {
+        const session = await this.sessionRepo
+                    .createQueryBuilder('session')
+                    .innerJoin('session.presentation', 'presentation')
+                    .where('session.code = :code', { code })
+                    .andWhere('presentation.ownerId = :ownerId', { ownerId }) 
+                    .getOne();
 
         if (!session) {
-          throw new NotFoundException('Session not found');
+            throw new ForbiddenException('Bạn không có quyền chỉnh sửa phiên này hoặc phiên không tồn tại');
         }
-    
-        session.status = SessionStatus.ENDED;
-        
-        return this.sessionRepo.save(session);
-    }
 
-    async reset(presentationId: number) {
-        const session = await this.sessionRepo.findOne({
-          where: { presentation: { id: presentationId } },
-        });
-    
-        if (!session) 
-            return { message: 'No session to reset' };
-    
-        // Sau này: DELETE Participant, DELETE Answer nằm ở đây
-        // ... logic xóa dữ liệu liên quan
-    
-        // DELETE Session
-        await this.sessionRepo.delete(session.id);
-      }
+        session.status = SessionStatus.ENDED;
+        return await this.sessionRepo.save(session);
+    }
 }

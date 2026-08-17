@@ -10,11 +10,14 @@ import { Quiz } from "src/entities/quiz.entity";
 import { Slide } from "src/entities/slide.entity";
 import { PresentationGateway } from "./presentation.gateway";
 import { SessionModule } from "../session/session.module";
+import { QuizService } from "../redis/quiz.service";
+import { RedisModule } from "../redis/redis.module";
 
 @Module({
     imports: [
         TypeOrmModule.forFeature([Presentation, PresentationItem, Item, Quiz, Slide]),
-        SessionModule
+        SessionModule,
+        RedisModule
     ],
     controllers: [PresentationController],
     providers: [PresentationService, PresentationGateway]

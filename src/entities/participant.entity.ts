@@ -1,4 +1,4 @@
-import { CreateDateColumn, Entity, ManyToOne, PrimaryGeneratedColumn } from "typeorm";
+import { Column, CreateDateColumn, Entity, ManyToOne, PrimaryGeneratedColumn } from "typeorm";
 import { User } from "./user.entity";
 import { Session } from "./session.entity";
 
@@ -7,6 +7,9 @@ import { Session } from "./session.entity";
 export class Participant {
     @PrimaryGeneratedColumn()
     id: number;
+
+    @Column({ default: 0 })
+    score: number;
   
     @ManyToOne(() => Session, session => session.participants, {
         onDelete: 'CASCADE',

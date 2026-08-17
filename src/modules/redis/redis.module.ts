@@ -1,10 +1,12 @@
 import { Global, Module } from '@nestjs/common';
 import { RedisService } from './redis.service';
+import { QuizService } from './quiz.service';
+import { RankingService } from './ranking.service';
 
 
 @Global()
 @Module({
-  providers: [RedisService],
-  exports: [RedisService],
+  providers: [RedisService, QuizService, RankingService],
+  exports: [RedisService, QuizService],
 })
 export class RedisModule {}

@@ -10,10 +10,12 @@ import { CreateQuestionDto } from "../question/dto/create-question.dto";
 import { UpdateSlideDto } from "./dto/update-slide.dto";
 import { UpdateQuizDto } from "./dto/update-quiz.dto";
 import { QuestionService } from "../question/question.service";
+import { OwnershipGuard } from "src/auth/guards/owner/ownership.guard";
+import { RequireOwnership } from "src/auth/decorators/ownership.decorator";
 
 
 @Controller("items")
-@UseGuards(JwtAuthGuard)
+@UseGuards(JwtAuthGuard, OwnershipGuard)
 export class ItemController {
 
     constructor(private readonly itemService: ItemService, private readonly questionService: QuestionService) {}
@@ -24,10 +26,17 @@ export class ItemController {
         return this.itemService.getQuizzes(ownerId);
     }
 
+    @RequireOwnership('Item')
     @HttpCode(HttpStatus.OK)
     @Get("quizzes/:id/questions")
     getQuestions(@Param('id', ParseIntPipe) quizId: number){
         return this.questionService.getQuestionsByQuizId(quizId);
+    }
+
+    @HttpCode(HttpStatus.OK)
+    @Get("quizzes/:id/questions/present")
+    getQuestionsForPresent(@Param('id', ParseIntPipe) quizId: number){
+        return this.questionService.getQuestionsByQuizId(quizId, true);
     }
 
     @HttpCode(HttpStatus.CREATED)

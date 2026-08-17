@@ -3,10 +3,11 @@ import { QuestionService } from "./question.service";
 import { CreateQuestionDto } from "./dto/create-question.dto";
 import { JwtAuthGuard } from "src/auth/guards/jwt-auth/jwt-auth.guard";
 import { GetQuestionDto } from "./dto/get-question.dto";
+import { OwnershipGuard } from "src/auth/guards/owner/ownership.guard";
 
 
 @Controller('questions')
-@UseGuards(JwtAuthGuard)
+@UseGuards(JwtAuthGuard, OwnershipGuard)
 export class QuestionController {
     
     constructor(private questionService: QuestionService) {}  

@@ -1,4 +1,4 @@
-import { BadGatewayException, Injectable, NotFoundException } from "@nestjs/common";
+import { BadGatewayException, ForbiddenException, Injectable, NotFoundException } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import { Presentation } from "src/entities/presentation.entity";
 import { DataSource, EntityManager, In, Repository } from "typeorm";
@@ -11,7 +11,6 @@ import { Item } from "src/entities/item.entity";
 import { ItemType } from "src/entities/enums/presentation-type.enum";
 import { Quiz } from "src/entities/quiz.entity";
 import { Slide } from "src/entities/slide.entity";
-import { PresentationEditorDto } from "./dto/presentation-editor.dto";
 
 
 @Injectable()
@@ -34,26 +33,10 @@ export class PresentationService {
     async getPresentationDetail(id: number){
         const presentation = await this.presentationRepo
                         .createQueryBuilder("presentation")
-                        .leftJoinAndSelect(
-                            "presentation.presentationItems",
-                            "presentationItem",
-                        )
-                        .leftJoinAndSelect(
-                            "presentationItem.item",
-                            "item",
-                        )
-                        .leftJoinAndMapOne(
-                            "item.slide",
-                            Slide,
-                            "slide",
-                            "slide.id = item.id",
-                        )
-                        .leftJoinAndMapOne(
-                            "item.quiz",
-                            Quiz,
-                            "quiz",
-                            "quiz.id = item.id",
-                        )
+                        .leftJoinAndSelect("presentation.presentationItems", "presentationItem")
+                        .leftJoinAndSelect("presentationItem.item", "item")
+                        .leftJoinAndMapOne("item.slide", Slide, "slide", "slide.id = item.id")
+                        .leftJoinAndMapOne("item.quiz", Quiz, "quiz","quiz.id = item.id")
                         .where("presentation.id = :id", { id })
                         .orderBy("presentationItem.position", "ASC")
                         .getOne();

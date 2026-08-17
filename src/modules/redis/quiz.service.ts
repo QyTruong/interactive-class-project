@@ -7,12 +7,12 @@ import { EVENTS } from "./events.constant";
 export class QuizService {
     constructor(private readonly redisService: RedisService){}
 
-    async processAnswer(sessionId: number, participantId: number, questionId: number, choiceId: number){
+    async processAnswer(sessionCode: string, participantId: number, choiceId: number){
         const isCorrect = true;
         const score = isCorrect ? 100 : 0;
 
         const payload = {
-            sessionId,
+            sessionCode,
             participantId,
             isCorrect,
             score,
@@ -23,5 +23,5 @@ export class QuizService {
 
         return { message: 'Submitted' }
     }
-    
+
 }
