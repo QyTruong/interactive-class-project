@@ -6,6 +6,7 @@ import { Question } from "src/entities/question.entity";
 import { Choice } from "src/entities/choice.entity";
 import { InjectRepository } from "@nestjs/typeorm";
 import { QuestionResponseDto } from "./dto/question-response.dto";
+import { instanceToPlain } from "class-transformer";
 
 
 
@@ -15,7 +16,7 @@ export class QuestionService {
 
     constructor(
         private dataSource: DataSource,
-        @InjectRepository (Question) private questionRepo: Repository<Question>
+        @InjectRepository (Question) private questionRepo: Repository<Question>,
     ) {}
 
     async getQuestionById(id: number): Promise<QuestionResponseDto>{
@@ -31,7 +32,7 @@ export class QuestionService {
         return questionResponseDto;
     }
 
-    async getQuestionsByQuizId(quizId?: number): Promise<QuestionResponseDto[]>{
+    async getQuestionsByQuizId(quizId?: number, isPresent?: boolean): Promise<QuestionResponseDto[]>{
         const queryBuilder = this.questionRepo
                         .createQueryBuilder("question")
                         .leftJoinAndSelect("question.choices", "choice")
@@ -39,7 +40,7 @@ export class QuestionService {
 
         const questions = await queryBuilder.getMany();
     
-        const questionResponseDto = questions.map((q) => QuestionResponseDto.fromEntity(q));
+        const questionResponseDto = questions.map((q) => QuestionResponseDto.fromEntity(q, isPresent));
 
         return questionResponseDto;
     }

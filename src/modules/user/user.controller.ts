@@ -26,7 +26,7 @@ export class UserController {
     @Post()
     @HttpCode(HttpStatus.CREATED)
     createUser(@Body() createUserDto: CreateUserDto) {
-        console.log('DTO:', createUserDto);
+
         return this.userService.create(createUserDto);
     }
 
@@ -34,7 +34,6 @@ export class UserController {
     @Patch(':id')
     @HttpCode(HttpStatus.OK)
     updateUser(@Param('id', ParseIntPipe) id: number, @Body() updateUserDto: UpdateUserDto, @GetUser() currentUser: User) {
-        console.log('CONTROLLER DTO:', updateUserDto);
         
         if (id !== currentUser.id)
             throw new ForbiddenException('Bạn không có quyền chỉnh sửa tài khoản của người khác');

@@ -2,12 +2,14 @@ import { Body, Controller, Delete, Get, Param, ParseIntPipe, Patch, Post, UseGua
 import { SessionService } from "./session.service";
 import { JwtAuthGuard } from "src/auth/guards/jwt-auth/jwt-auth.guard";
 import { GetUser } from "src/auth/decorators/get-user.decorator";
+import { OwnershipGuard } from "src/auth/guards/owner/ownership.guard";
+import { RequireOwnership } from "src/auth/decorators/ownership.decorator";
 
 
 @Controller()
 export class SessionController {
     constructor(private readonly sessionService: SessionService) {}
-
+    
     @UseGuards(JwtAuthGuard)
     @Post('presentations/:id/session')
     createOrResume(@Param('id', ParseIntPipe) presentationId: number, @GetUser('id') ownerId: number) {
@@ -20,14 +22,8 @@ export class SessionController {
     }
 
     @UseGuards(JwtAuthGuard)
-    @Patch('sessions/:id/end')
-    endSession(@Param('id', ParseIntPipe) sessionId: number) {
-        return this.sessionService.end(sessionId);
-    }
-
-    @UseGuards(JwtAuthGuard)
-    @Delete('presentations/:id/session')
-    resetSession(@Param('id', ParseIntPipe) presentationId: number) {
-        return this.sessionService.reset(presentationId);
+    @Patch('sessions/:code')
+    endSession(@Param('code') code: string, @GetUser('id', ParseIntPipe) ownerId: number){
+        return this.sessionService.end(code, ownerId);
     }
 }

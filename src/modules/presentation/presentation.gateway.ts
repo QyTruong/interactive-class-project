@@ -4,6 +4,10 @@ import { JoinSessionDto } from "./dto/join-session.dto";
 import { ChangeSlideDto } from "./dto/change-slide.dto";
 import { SessionService } from "../session/session.service";
 import { QuizState } from "./dto/quiz-state.dto";
+import { OnModuleInit } from "@nestjs/common";
+import { RedisService } from "../redis/redis.service";
+import { EVENTS } from "../redis/events.constant";
+import { QuizService } from "../redis/quiz.service";
 
 
 @WebSocketGateway({
@@ -13,14 +17,16 @@ import { QuizState } from "./dto/quiz-state.dto";
     }
 })
 
-export class PresentationGateway implements OnGatewayConnection, OnGatewayDisconnect {
+export class PresentationGateway implements OnGatewayConnection, OnGatewayDisconnect, OnModuleInit {
     
-    constructor(private readonly sessionService: SessionService) {}
+    constructor(
+        private readonly sessionService: SessionService,
+        private readonly redisService: RedisService,
+        private readonly quizService: QuizService
+    ) {}
 
     @WebSocketServer()
     server: Server;
-
-    private quizStates = new Map<string, QuizState>();
 
     handleConnection(client: Socket) {
         console.log(`Client connected: ${client.id}`);
@@ -30,9 +36,19 @@ export class PresentationGateway implements OnGatewayConnection, OnGatewayDiscon
         console.log(`Client disconnected: ${client.id}`);
     }
     
-
     private getRoomName(code: string) {
         return `session:${code}`;
+    }
+
+    private getQuizStateRedisKey(code: string) {
+        return `quiz_state:${code}`;
+    }
+
+    onModuleInit() {
+        this.redisService.subscribe(EVENTS.LEADERBOARD_UPDATED, (payload) => {
+            const room = this.getRoomName(payload.sessionCode);
+            this.server.to(room).emit('leaderboard-updated', payload);
+        });
     }
 
     @SubscribeMessage('join-session')
@@ -51,7 +67,9 @@ export class PresentationGateway implements OnGatewayConnection, OnGatewayDiscon
                 status: session.status
             });
 
-            const currentQuizState = this.quizStates.get(session.code);
+            const redisKey = this.getQuizStateRedisKey(session.code);
+            const currentQuizState = await this.redisService.getCache<QuizState>(redisKey);
+
             if (currentQuizState && currentQuizState.isStarted){
                 client.emit('quiz-restore-state', currentQuizState);
             }
@@ -94,28 +112,34 @@ export class PresentationGateway implements OnGatewayConnection, OnGatewayDiscon
 
     // Nhận lệnh start từ host, sau đó gửi event start đến các participants
     @SubscribeMessage('host-start-quiz')
-    handleStartQuiz(@MessageBody() body: { sessionCode: string }) {
+    async handleStartQuiz(@MessageBody() body: { sessionCode: string }) {
         const room = this.getRoomName(body.sessionCode);
+        const redisKey = this.getQuizStateRedisKey(body.sessionCode);
 
-        this.quizStates.set(body.sessionCode, { 
+        const newState: QuizState = {
             isStarted: true, 
             questionIndex: 0, 
-            stage: 'playing' 
-        });
+            stage: 'playing'
+        }
+
+        await this.redisService.setCache(redisKey, newState, 60 * 60 * 24);
 
         this.server.to(room).emit('quiz-started');
     }
 
     // Nhận lệnh chuyển question từ, sau đó trả ra vị trí của hỏi và stage tiếp theo (khi hết câu hỏi)
     @SubscribeMessage('host-sync-quiz-stage')
-    handleSyncQuizStage(@MessageBody() body: { sessionCode: string, nextIndex: number, stage: string }) {
+    async handleSyncQuizStage(@MessageBody() body: { sessionCode: string, nextIndex: number, stage: string }) {
         const room = this.getRoomName(body.sessionCode);
+        const redisKey = this.getQuizStateRedisKey(body.sessionCode);
         
-        this.quizStates.set(body.sessionCode, {
+        const newState: QuizState = {
             isStarted: true, 
-            questionIndex: body.nextIndex, 
+            questionIndex: body.nextIndex,
             stage: body.stage 
-        })
+        };
+
+        await this.redisService.setCache(redisKey, newState, 60 * 60 * 24);
 
         this.server.to(room).emit('quiz-sync-stage', {
             nextIndex: body.nextIndex,
@@ -123,15 +147,14 @@ export class PresentationGateway implements OnGatewayConnection, OnGatewayDiscon
         });
     }
 
-    // Participant gửi choice, sau đó sẽ cập nhật vào thống kê và HostStatsView
     @SubscribeMessage('participant-submit-answer')
-    handleParticipantSubmitAnswer(@MessageBody() body: { sessionCode: string, optionId: number }) {
+    async handleParticipantSubmitAnswer(@MessageBody() body: { sessionCode: string, participantId: number, choiceId: number }) {
         const room = this.getRoomName(body.sessionCode);
-        // Ở đây có thể lưu vào DB hoặc Redis trước nếu cần tính điểm
         
-        // Gửi sự kiện update stats (Host đang lắng nghe cái này)
+        await this.quizService.processAnswer(body.sessionCode, body.participantId, body.choiceId);
+
         this.server.to(room).emit('quiz-stats-updated', {
-            optionId: body.optionId
+            optionId: body.choiceId
         });
     }
 }
