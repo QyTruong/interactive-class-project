@@ -25,7 +25,8 @@ export class WsJwtGuard implements CanActivate {
             const payload = await this.jwtService.verifyAsync<AuthJwtPayload>(token);
 
             client.data.user = {
-                id: payload.subject
+                id: payload.subject,
+                username: payload.username
             };
 
             return true;

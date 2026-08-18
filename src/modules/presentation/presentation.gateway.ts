@@ -9,6 +9,7 @@ import { RedisService } from "../redis/redis.service";
 import { EVENTS } from "../redis/events.constant";
 import { QuizService } from "../redis/quiz.service";
 import { WsJwtGuard } from "src/auth/guards/jwt-auth/ws-jwt.guard";
+import { ParticipantService } from "../participant/participant.service";
 
 
 @WebSocketGateway({
@@ -23,7 +24,8 @@ export class PresentationGateway implements OnGatewayConnection, OnGatewayDiscon
     constructor(
         private readonly sessionService: SessionService,
         private readonly redisService: RedisService,
-        private readonly quizService: QuizService
+        private readonly quizService: QuizService,
+        private readonly participantService: ParticipantService
     ) {}
 
     @WebSocketServer()
@@ -36,31 +38,43 @@ export class PresentationGateway implements OnGatewayConnection, OnGatewayDiscon
     async handleDisconnect(client: Socket) {
         try {
             // 1. Lấy thông tin từ Redis
-            const socketInfo = await this.redisService.get<{userId: string, code: string}>(`socket:${client.id}`);
-            if (!socketInfo) 
+            const socketInfoRaw = await this.redisService.get<any>(`socket:${client.id}`);
+            if (!socketInfoRaw) {
+                console.log(`[Disconnect] Không tìm thấy socketInfo cho ${client.id}`);
                 return;
-
-            const { userId, code } = socketInfo; // Lấy luôn, không cần JSON.parse
-
+            }
+    
+            // Đảm bảo parse JSON nếu nó đang là string (do lúc set bạn dùng JSON.stringify)
+            const socketInfo = JSON.parse(socketInfoRaw)
+            const { userId, code } = socketInfo; 
+    
             // 2. Xóa khỏi map socket
             await this.redisService.del(`socket:${client.id}`);
-
+    
             // 3. Lấy thông tin participant từ phòng
-            const currentParticipant = await this.redisService.hget<any>(`session:${code}:participants`, userId);
+            const currentParticipantRaw = await this.redisService.hget<any>(`session:${code}:participants`, userId);
             
-            if (currentParticipant) {
-                // Nếu đúng cái tab đang mở bị tắt, chứ không phải do load lại trang
+            if (currentParticipantRaw) {
+                // Đảm bảo parse JSON cho currentParticipant
+                const currentParticipant = JSON.parse(currentParticipantRaw)
+                
+                // Nếu đúng cái tab đang mở bị tắt
                 if (currentParticipant.socketId === client.id) {
+                    // Xóa user khỏi danh sách phòng
                     await this.redisService.hdel(`session:${code}:participants`, userId);
                     
-                    const room = this.getRoomName(code) // Hàm getRoomName của bạn
+                    const room = this.getRoomName(code);
                     const totalOnline = await this.redisService.hlen(`session:${code}:participants`);
                     
-                    // Báo cho host biết
+                    console.log(`[Disconnect] Báo cho phòng ${room} - Số người còn lại: ${totalOnline}`);
+                    
+                    // Báo cho những người còn lại trong phòng
                     this.server.to(room).emit('participant-left', {
                         userId: userId,
                         totalParticipants: totalOnline
                     });
+                } else {
+                     console.log(`[Disconnect] Socket ID không khớp. Client tắt: ${client.id}, Redis lưu: ${currentParticipant.socketId}`);
                 }
             }
         } catch (error) {
@@ -92,20 +106,34 @@ export class PresentationGateway implements OnGatewayConnection, OnGatewayDiscon
             const room = this.getRoomName(session.code);
             await client.join(room);
 
+            console.log("DỮ LIỆU CỦA CLIENT.DATA.USER " + user.username);
+
             const participant = JSON.stringify({
                 socketId: client.id, 
-                name: user.username,
+                username: user.username,
             });
 
             await this.redisService.hset(`session:${session.code}:participants`, user.id, participant);
             await this.redisService.set(`socket:${client.id}`, JSON.stringify({ userId: user.id, code: session.code }), 86400);
+            
+            const totalOnline = await this.redisService.hlen(`session:${session.code}:participants`);
+            
+            const rawParticipants = await this.redisService.hgetall(`session:${session.code}:participants`);
+            const participants = Object.values(rawParticipants || {}).map(data => {
+                const { socketId, ...participant } = JSON.parse(data as string);
+                return participant;
+            });
+
 
             client.emit('joined-session', {
                 sessionId: session.id,
                 code: session.code,
                 indexh: session.indexh,
                 indexv: session.indexv,
-                status: session.status
+                status: session.status,
+                username: user.username,
+                totalParticipants: totalOnline,
+                participants: participants
             });
 
             const redisKey = this.getQuizStateRedisKey(session.code);
@@ -115,12 +143,12 @@ export class PresentationGateway implements OnGatewayConnection, OnGatewayDiscon
                 client.emit('quiz-restore-state', currentQuizState);
             }
 
-            const totalOnline = await this.redisService.hlen(`session:${session.code}:participants`);
             client.to(room).emit('participant-joined', {
-                user: user,
+                username: user.username,
                 totalParticipants: totalOnline
             });
-
+            
+            this.participantService.createRecord(session.id, user.id);
         } catch(ex) {
             throw new WsException(ex.message);
         }
