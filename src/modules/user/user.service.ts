@@ -27,7 +27,7 @@ export class UserService {
         })
     }
 
-    async findById(id: number){
+    async findById(id: number): Promise<User | null>{
         return await this.userRepo.findOne({
             where: { id }
         })

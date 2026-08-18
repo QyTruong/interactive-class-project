@@ -18,11 +18,11 @@ export class AuthService {
         if (!isPasswordMatched)
             throw new UnauthorizedException("Invalid username or password")
 
-        return { id : user.id}
+        return { id : user.id, username: user.username}
     }
 
-    async generateToken(userId: number){
-        const payload: AuthJwtPayload = { subject: userId }
+    async generateToken(userId: number, username: string){
+        const payload: AuthJwtPayload = { subject: userId, username: username }
         return this.jwtService.sign(payload);
     }
 

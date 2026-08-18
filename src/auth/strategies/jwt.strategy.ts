@@ -16,6 +16,6 @@ export class JwtStrategy extends PassportStrategy(Strategy){
     }
 
     validate(payload: AuthJwtPayload) {
-        return { id: payload.subject }
+        return { id: payload.subject, username: payload.username }
     }
 }

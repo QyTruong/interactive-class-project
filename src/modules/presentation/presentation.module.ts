@@ -11,13 +11,16 @@ import { PresentationGateway } from "./presentation.gateway";
 import { SessionModule } from "../session/session.module";
 import { RedisModule } from "../redis/redis.module";
 import { AuthModule } from "src/auth/auth.module";
+import { ParticipantModule } from "../participant/participant.module";
+import { UserModule } from "../user/user.module";
 
 @Module({
     imports: [
         TypeOrmModule.forFeature([Presentation, PresentationItem, Item, Quiz, Slide]),
         SessionModule,
         RedisModule,
-        AuthModule
+        AuthModule,
+        ParticipantModule,
     ],
     controllers: [PresentationController],
     providers: [PresentationService, PresentationGateway]

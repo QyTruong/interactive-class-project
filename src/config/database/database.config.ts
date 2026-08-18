@@ -11,7 +11,6 @@ export default registerAs('database', (): TypeOrmModuleOptions => ({
     database: process.env.MYSQL_DB_NAME,
     autoLoadEntities: true,
     synchronize: process.env.NODE_ENV === 'development',
-    logging: process.env.APP_ENV === 'development',
 
     migrationsRun: process.env.NODE_ENV === 'production',
     migrations: ['dist/database/migrations/*.js'],

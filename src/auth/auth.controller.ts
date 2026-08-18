@@ -11,7 +11,7 @@ export class AuthController {
   @UseGuards(LocalAuthGuard)
   @Post('login')
   async login(@Request() request){
-    const token = await this.authService.generateToken(request.user.id);
+    const token = await this.authService.generateToken(request.user.id, request.user.username);
     
     return {
       id: request.user.id,
