@@ -10,6 +10,7 @@ import { EVENTS } from "../redis/events.constant";
 import { QuizService } from "../redis/quiz.service";
 import { WsJwtGuard } from "src/auth/guards/jwt-auth/ws-jwt.guard";
 import { ParticipantService } from "../participant/participant.service";
+import { ChoiceService } from "../choice/choice.service";
 
 
 @WebSocketGateway({
@@ -25,7 +26,8 @@ export class PresentationGateway implements OnGatewayConnection, OnGatewayDiscon
         private readonly sessionService: SessionService,
         private readonly redisService: RedisService,
         private readonly quizService: QuizService,
-        private readonly participantService: ParticipantService
+        private readonly participantService: ParticipantService,
+        private readonly choiceService: ChoiceService
     ) {}
 
     @WebSocketServer()
@@ -105,9 +107,7 @@ export class PresentationGateway implements OnGatewayConnection, OnGatewayDiscon
             const session = await this.sessionService.findByCode(body.code);
             const room = this.getRoomName(session.code);
             await client.join(room);
-
-            console.log("DỮ LIỆU CỦA CLIENT.DATA.USER " + user.username);
-
+            
             const participant = JSON.stringify({
                 socketId: client.id, 
                 username: user.username,
@@ -124,7 +124,6 @@ export class PresentationGateway implements OnGatewayConnection, OnGatewayDiscon
                 return participant;
             });
 
-
             client.emit('joined-session', {
                 sessionId: session.id,
                 code: session.code,
@@ -133,7 +132,7 @@ export class PresentationGateway implements OnGatewayConnection, OnGatewayDiscon
                 status: session.status,
                 username: user.username,
                 totalParticipants: totalOnline,
-                participants: participants
+                participants: participants,
             });
 
             const redisKey = this.getQuizStateRedisKey(session.code);
@@ -144,7 +143,6 @@ export class PresentationGateway implements OnGatewayConnection, OnGatewayDiscon
             }
 
             client.to(room).emit('participant-joined', {
-                username: user.username,
                 totalParticipants: totalOnline
             });
             
@@ -201,10 +199,11 @@ export class PresentationGateway implements OnGatewayConnection, OnGatewayDiscon
     }
 
     @SubscribeMessage('host-sync-quiz-stage')
-    async handleSyncQuizStage(@MessageBody() body: { sessionCode: string, nextIndex: number, stage: string }) {
+    async handleSyncQuizStage(@MessageBody() body: { sessionCode: string, nextIndex: number, stage: string, questionId?: number }) {
         const room = this.getRoomName(body.sessionCode);
         const redisKey = this.getQuizStateRedisKey(body.sessionCode);
-        
+        console.log("QuestionId: " + body.questionId)
+
         const newState: QuizState = {
             isStarted: true, 
             questionIndex: body.nextIndex,
@@ -213,22 +212,44 @@ export class PresentationGateway implements OnGatewayConnection, OnGatewayDiscon
 
         await this.redisService.set(redisKey, newState, 60 * 60 * 24);
 
+        if (body.questionId && body.stage === 'playing'){
+            const correctChoice = await this.choiceService.getCorrectChoice(body.questionId);
+
+            console.log(correctChoice?.id);
+            
+            if (correctChoice) {
+                const correctAnswerRedisKey = `session:${body.sessionCode}:correct_answer`;
+                await this.redisService.set(correctAnswerRedisKey, correctChoice.id, 600);
+            }
+        }
+
         this.server.to(room).emit('quiz-sync-stage', {
             nextIndex: body.nextIndex,
             stage: body.stage
         });
     }
 
+    @UseGuards(WsJwtGuard)
     @SubscribeMessage('participant-submit-answer')
-    async handleParticipantSubmitAnswer(@MessageBody() body: { sessionCode: string, participantId: number, choiceId: number }) {
+    async handleParticipantSubmitAnswer(@ConnectedSocket() client: Socket, @MessageBody() body: { sessionCode: string, choiceId: number }) {
         const room = this.getRoomName(body.sessionCode);
-        
-        await this.quizService.processAnswer(body.sessionCode, body.participantId, body.choiceId);
+        const participantId = client.data.user.id;
+
+        const result = await this.quizService.processAnswer(body.sessionCode, participantId, body.choiceId);
 
         this.server.to(room).emit('quiz-stats-updated', {
             optionId: body.choiceId
         });
+
+        if (result) {
+            console.log(result);
+
+            client.emit('quiz-answer-result', {
+                choiceId: body.choiceId,
+                isCorrect: result.isCorrect,
+                score: result.score
+            });
+        }
     }
 
-    
 }
