@@ -13,6 +13,7 @@ import { QuestionModule } from './modules/question/question.module';
 import { SessionModule } from './modules/session/session.module';
 import { HocuspocusModule } from './modules/hocuspocus/hocuspocus.module';
 import { RedisModule } from './modules/redis/redis.module';
+import { ChoiceModule } from './modules/choice/choice.module';
 
 
 
@@ -28,7 +29,8 @@ import { RedisModule } from './modules/redis/redis.module';
     SessionModule,
     CloudinaryModule,
     HocuspocusModule,
-    RedisModule
+    RedisModule,
+    ChoiceModule
   ],
   controllers: [AppController],
   providers: [AppService],

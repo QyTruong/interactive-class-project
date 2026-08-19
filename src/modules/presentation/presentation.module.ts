@@ -12,7 +12,7 @@ import { SessionModule } from "../session/session.module";
 import { RedisModule } from "../redis/redis.module";
 import { AuthModule } from "src/auth/auth.module";
 import { ParticipantModule } from "../participant/participant.module";
-import { UserModule } from "../user/user.module";
+import { ChoiceModule } from "../choice/choice.module";
 
 @Module({
     imports: [
@@ -21,6 +21,7 @@ import { UserModule } from "../user/user.module";
         RedisModule,
         AuthModule,
         ParticipantModule,
+        ChoiceModule
     ],
     controllers: [PresentationController],
     providers: [PresentationService, PresentationGateway]
