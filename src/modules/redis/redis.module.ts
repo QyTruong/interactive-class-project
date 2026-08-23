@@ -7,6 +7,6 @@ import { RankingService } from './ranking.service';
 @Global()
 @Module({
   providers: [RedisService, QuizService, RankingService],
-  exports: [RedisService, QuizService],
+  exports: [RedisService, QuizService, RankingService],
 })
 export class RedisModule {}
