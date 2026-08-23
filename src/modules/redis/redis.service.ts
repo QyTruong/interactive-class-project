@@ -64,9 +64,14 @@ export class RedisService implements OnModuleDestroy {
     }
 
     async set(key: string, data: any, expiry?: number): Promise<boolean> {
-        const result = await this.redis.set(key, JSON.stringify(data));
-        if (expiry) 
-            await this.redis.expire(key, expiry);
+        const stringValue = JSON.stringify(data);
+        let result: string;
+
+        if (expiry) {
+            result = await this.redis.set(key, stringValue, 'EX', expiry);
+        } else {
+            result = await this.redis.set(key, stringValue);
+        }
         
         return result === 'OK';
     }
@@ -104,6 +109,17 @@ export class RedisService implements OnModuleDestroy {
 
     async del(key: string): Promise<number> {
         return await this.redis.del(key);
+    }
+
+    async zincrby(key: string, increment: number, member: string): Promise<string> {
+        return this.redis.zincrby(key, increment, member);
+    }
+    
+    async zrevrange(key: string, start: number, stop: number, withScores: 'WITHSCORES' | '' = ''): Promise<string[]> {
+        if (withScores === 'WITHSCORES') {
+            return this.redis.zrevrange(key, start, stop, 'WITHSCORES');
+        }
+        return this.redis.zrevrange(key, start, stop);
     }
     
     onModuleDestroy() {

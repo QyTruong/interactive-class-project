@@ -11,6 +11,7 @@ import { QuizService } from "../redis/quiz.service";
 import { WsJwtGuard } from "src/auth/guards/jwt-auth/ws-jwt.guard";
 import { ParticipantService } from "../participant/participant.service";
 import { ChoiceService } from "../choice/choice.service";
+import { RankingService } from "../redis/ranking.service";
 
 
 @WebSocketGateway({
@@ -27,7 +28,8 @@ export class PresentationGateway implements OnGatewayConnection, OnGatewayDiscon
         private readonly redisService: RedisService,
         private readonly quizService: QuizService,
         private readonly participantService: ParticipantService,
-        private readonly choiceService: ChoiceService
+        private readonly choiceService: ChoiceService,
+        private readonly rankingService: RankingService
     ) {}
 
     @WebSocketServer()
@@ -39,10 +41,9 @@ export class PresentationGateway implements OnGatewayConnection, OnGatewayDiscon
     
     async handleDisconnect(client: Socket) {
         try {
-            // 1. Lấy thông tin từ Redis
             const socketInfoRaw = await this.redisService.get<any>(`socket:${client.id}`);
             if (!socketInfoRaw) {
-                console.log(`[Disconnect] Không tìm thấy socketInfo cho ${client.id}`);
+                console.log(`Không tìm thấy socketInfo cho ${client.id}`);
                 return;
             }
     
@@ -50,17 +51,14 @@ export class PresentationGateway implements OnGatewayConnection, OnGatewayDiscon
             const socketInfo = JSON.parse(socketInfoRaw)
             const { userId, code } = socketInfo; 
     
-            // 2. Xóa khỏi map socket
             await this.redisService.del(`socket:${client.id}`);
     
-            // 3. Lấy thông tin participant từ phòng
             const currentParticipantRaw = await this.redisService.hget<any>(`session:${code}:participants`, userId);
             
             if (currentParticipantRaw) {
                 // Đảm bảo parse JSON cho currentParticipant
                 const currentParticipant = JSON.parse(currentParticipantRaw)
                 
-                // Nếu đúng cái tab đang mở bị tắt
                 if (currentParticipant.socketId === client.id) {
                     // Xóa user khỏi danh sách phòng
                     await this.redisService.hdel(`session:${code}:participants`, userId);
@@ -70,13 +68,12 @@ export class PresentationGateway implements OnGatewayConnection, OnGatewayDiscon
                     
                     console.log(`[Disconnect] Báo cho phòng ${room} - Số người còn lại: ${totalOnline}`);
                     
-                    // Báo cho những người còn lại trong phòng
                     this.server.to(room).emit('participant-left', {
                         userId: userId,
                         totalParticipants: totalOnline
                     });
                 } else {
-                     console.log(`[Disconnect] Socket ID không khớp. Client tắt: ${client.id}, Redis lưu: ${currentParticipant.socketId}`);
+                    console.log(`Socket ID không khớp`);
                 }
             }
         } catch (error) {
@@ -138,8 +135,42 @@ export class PresentationGateway implements OnGatewayConnection, OnGatewayDiscon
             const redisKey = this.getQuizStateRedisKey(session.code);
             const currentQuizState = await this.redisService.get<QuizState>(redisKey);
 
-            if (currentQuizState && currentQuizState.isStarted){
-                client.emit('quiz-restore-state', currentQuizState);
+            if (currentQuizState) {
+                // TẠO THÊM BIẾN ĐỂ HỨNG DATA KHÔI PHỤC
+                let stats = {};
+                let participantChoiceId = null;
+
+                // Nếu đang chơi, quét Redis để lấy thống kê và đáp án của user này
+                if (currentQuizState.stage === 'playing') {
+                    const trackerKey = `session:${session.code}:answered_tracker`;
+                    const allAnswersRaw = await this.redisService.hgetall(trackerKey);
+
+                    if (allAnswersRaw) {
+                        Object.entries(allAnswersRaw).forEach(([uId, dataStr]) => {
+                            const data = typeof dataStr === 'string' ? JSON.parse(dataStr) : dataStr;
+                            
+                            // Chỉ lấy thống kê của câu hỏi hiện tại
+                            if (Number(data.index) === Number(currentQuizState.questionIndex)) {
+                                // 1. Cộng dồn thống kê cho Host
+                                stats[data.choiceId] = (stats[data.choiceId] || 0) + 1;
+                                
+                                // 2. Nếu là user đang kết nối lại, nhớ lại đáp án họ đã chọn
+                                if (uId === String(user.id)) {
+                                    participantChoiceId = data.choiceId;
+                                }
+                            }
+                        });
+                    }
+                }
+
+                // Gửi kèm trạng thái bổ sung về Frontend
+                client.emit('quiz-restore-state', { 
+                    ...currentQuizState, 
+                    stats, 
+                    participantChoiceId 
+                });
+            } else {
+                client.emit('quiz-restore-state', { isStarted: false, stage: 'intro', questionIndex: 0 });
             }
 
             client.to(room).emit('participant-joined', {
@@ -187,15 +218,66 @@ export class PresentationGateway implements OnGatewayConnection, OnGatewayDiscon
         const room = this.getRoomName(body.sessionCode);
         const redisKey = this.getQuizStateRedisKey(body.sessionCode);
 
+        await this.clearSessionCache(body.sessionCode, false);
+
         const newState: QuizState = {
             isStarted: true, 
             questionIndex: 0, 
-            stage: 'playing'
+            stage: 'playing',
+            startTime: Date.now()
         }
 
         await this.redisService.set(redisKey, newState, 60 * 60 * 24);
 
         this.server.to(room).emit('quiz-started');
+    }
+
+    @SubscribeMessage('restart-quiz')
+    async handleRestartQuiz(@MessageBody() data: { sessionCode: string }) {
+        const { sessionCode } = data;
+        const room = this.getRoomName(sessionCode);
+
+        // // 1. Xóa dữ liệu leaderboard cũ
+        // const leaderboardKey = `session:${sessionCode}:leaderboard`;
+        // await this.redisService.del(leaderboardKey);
+        await this.clearSessionCache(sessionCode, false);
+
+        // 2. SỬA QUAN TRỌNG: Dùng đúng hàm getQuizStateRedisKey và cập nhật đủ isStarted
+        const stateKey = this.getQuizStateRedisKey(sessionCode); // Trả ra: quiz_state:<code>
+        const newState: QuizState = {
+            isStarted: false,       // Phải có field này để Frontend check !savedState.isStarted
+            questionIndex: 0, 
+            stage: 'intro'
+        };
+        
+        // Ghi đè trạng thái mới vào đúng Key đang dùng
+        await this.redisService.set(stateKey, newState, 60 * 60 * 24);
+
+        // // 3. Xóa cache đáp án câu hỏi cũ
+        // const correctAnswerKey = `session:${sessionCode}:correct_answer`;
+        // await this.redisService.del(correctAnswerKey);
+
+        // const trackerKey = `session:${sessionCode}:answered_tracker`;
+        // await this.redisService.del(trackerKey);
+
+        // 4. Phát tín hiệu cho toàn phòng reset giao diện
+        this.server.to(room).emit('quiz-restarted');
+    }
+
+    @SubscribeMessage('request-leaderboard')
+    async handleRequestLeaderboard(@ConnectedSocket() client: Socket, @MessageBody() data: { sessionCode: string }) {
+        try {
+            const { sessionCode } = data;
+            
+            const leaderboard = await this.rankingService.getLeaderboard(sessionCode);
+
+            client.emit('leaderboard-updated', {
+                sessionCode,
+                leaderboard
+            });
+        } catch (error) {
+            console.error('[Request Leaderboard Error]:', error);
+        }
     }
 
     @SubscribeMessage('host-sync-quiz-stage')
@@ -207,15 +289,14 @@ export class PresentationGateway implements OnGatewayConnection, OnGatewayDiscon
         const newState: QuizState = {
             isStarted: true, 
             questionIndex: body.nextIndex,
-            stage: body.stage 
+            stage: body.stage,
+            startTime: Date.now() 
         };
 
         await this.redisService.set(redisKey, newState, 60 * 60 * 24);
 
         if (body.questionId && body.stage === 'playing'){
             const correctChoice = await this.choiceService.getCorrectChoice(body.questionId);
-
-            console.log(correctChoice?.id);
             
             if (correctChoice) {
                 const correctAnswerRedisKey = `session:${body.sessionCode}:correct_answer`;
@@ -225,7 +306,8 @@ export class PresentationGateway implements OnGatewayConnection, OnGatewayDiscon
 
         this.server.to(room).emit('quiz-sync-stage', {
             nextIndex: body.nextIndex,
-            stage: body.stage
+            stage: body.stage,
+            startTime: newState.startTime
         });
     }
 
@@ -235,6 +317,38 @@ export class PresentationGateway implements OnGatewayConnection, OnGatewayDiscon
         const room = this.getRoomName(body.sessionCode);
         const participantId = client.data.user.id;
 
+        // 1. Lấy trạng thái Session để biết đang ở câu hỏi số mấy (questionIndex)
+        const redisKey = this.getQuizStateRedisKey(body.sessionCode);
+        const currentState = await this.redisService.get<QuizState>(redisKey);
+
+        if (!currentState || currentState.stage !== 'playing') {
+            return; // Chỉ nhận đáp án khi đang ở stage playing
+        }
+
+        const currentQIndex = currentState.questionIndex;
+
+        // 2. Kiểm tra xem user này đã trả lời câu hiện tại chưa bằng Redis Hash
+        const trackerKey = `session:${body.sessionCode}:answered_tracker`;
+        const lastAnsweredRaw = await this.redisService.hget<any>(trackerKey, String(participantId));
+        
+        
+        if (lastAnsweredRaw) {
+            // Đảm bảo parse an toàn bất kể Redis trả về string hay object
+            const lastAnswered = typeof lastAnsweredRaw === 'string' ? JSON.parse(lastAnsweredRaw) : lastAnsweredRaw;
+            
+            // Nếu đã trả lời câu hỏi hiện tại -> CHẶN
+            if (lastAnswered && Number(lastAnswered.index) === Number(currentQIndex)) {
+                console.log(`[Anti-Spam] User ${participantId} đã trả lời câu ${currentQIndex} rồi!`);
+                return; 
+            }
+        }
+
+        const trackerData = JSON.stringify({
+            index: currentQIndex,
+            choiceId: body.choiceId
+        });
+        await this.redisService.hset(trackerKey, String(participantId), trackerData);
+
         const result = await this.quizService.processAnswer(body.sessionCode, participantId, body.choiceId);
 
         this.server.to(room).emit('quiz-stats-updated', {
@@ -242,8 +356,6 @@ export class PresentationGateway implements OnGatewayConnection, OnGatewayDiscon
         });
 
         if (result) {
-            console.log(result);
-
             client.emit('quiz-answer-result', {
                 choiceId: body.choiceId,
                 isCorrect: result.isCorrect,
@@ -252,4 +364,30 @@ export class PresentationGateway implements OnGatewayConnection, OnGatewayDiscon
         }
     }
 
+    @SubscribeMessage('host-end-session')
+    async handleEndSession(@MessageBody() data: { sessionCode: string }) {
+        const { sessionCode } = data;
+        const room = this.getRoomName(sessionCode);
+
+        await this.clearSessionCache(sessionCode, true);
+
+        this.server.to(room).emit('session-ended');
+    }
+
+    private async clearSessionCache(sessionCode: string, clearParticipants = false) {
+        const keysToDelete = [
+            this.getQuizStateRedisKey(sessionCode),
+            `session:${sessionCode}:leaderboard`,
+            `session:${sessionCode}:correct_answer`,
+            `session:${sessionCode}:answered_tracker`,
+        ];
+    
+        if (clearParticipants) {
+            keysToDelete.push(`session:${sessionCode}:participants`);
+        }
+    
+        // Xóa tất cả các Key cùng lúc
+        await Promise.all(keysToDelete.map(key => this.redisService.del(key)));
+        console.log(`[Redis Cleanup] Đã xóa cache cho session: ${sessionCode}`);
+    }
 }
