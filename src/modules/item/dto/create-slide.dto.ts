@@ -1,4 +1,4 @@
-import { IsEnum, IsOptional, IsString } from "class-validator";
+import { IsEnum, IsNumber, IsOptional, IsString } from "class-validator";
 import { SlideLayout } from "src/entities/enums/slide-layout.enum";
 
 export class CreateSlideDto {
@@ -22,4 +22,7 @@ export class CreateSlideDto {
     @IsOptional()
     @IsString()
     backgroundUrl?: string;
+
+    @IsNumber()
+    presentationId: string;
 }

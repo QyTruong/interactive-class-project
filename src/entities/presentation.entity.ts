@@ -2,6 +2,7 @@ import { Column, CreateDateColumn, DeleteDateColumn, Entity, Index, JoinColumn, 
 import { User } from "./user.entity";
 import { PresentationStatus } from "src/entities/enums/presentation-status.enum";
 import { PresentationItem } from "./presentationItem.entity";
+import { Session } from "./session.entity";
 
 
 @Entity()
@@ -36,6 +37,9 @@ export class Presentation {
         cascade: true,
     })
     presentationItems: PresentationItem[];
+
+    @OneToMany(() => Session, (session) => session.presentation)
+    sessions: Session[];
 
     @CreateDateColumn()
     createdAt: Date;

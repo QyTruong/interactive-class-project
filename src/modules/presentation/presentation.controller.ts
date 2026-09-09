@@ -33,6 +33,11 @@ export class PresentationController {
         return this.presentationService.findAll(ownerId);
     }
 
+    @Get(":id")
+    getPresentationDetail(@Param("id", ParseIntPipe) id: number, @GetUser("id") ownerId: number){
+        return this.presentationService.findOne(id, ownerId)
+    }
+
     @Post()
     createPresentation(@Body() createPresentationDto: CreatePresentationDto, @GetUser("id") id: number) {
         return this.presentationService.create(createPresentationDto, id);
@@ -44,8 +49,8 @@ export class PresentationController {
     }
 
     @Patch(":id")
-    updatePresentation(@Param("id", ParseIntPipe) id: number, @Body() updatePresentationDto: UpdatePresentationDto) {
-        return this.presentationService.update(updatePresentationDto, id);
+    updatePresentation(@Param("id", ParseIntPipe) id: number, @GetUser("id") ownerId: number, @Body() updatePresentationDto: UpdatePresentationDto) {
+        return this.presentationService.update(updatePresentationDto, id, ownerId);
     }
     
     @HttpCode(HttpStatus.NO_CONTENT)

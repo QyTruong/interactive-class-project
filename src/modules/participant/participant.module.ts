@@ -2,6 +2,7 @@ import { Module } from "@nestjs/common";
 import { TypeOrmModule } from "@nestjs/typeorm";
 import { Participant } from "src/entities/participant.entity";
 import { ParticipantService } from "./participant.service";
+import { ParticipantController } from "./participant.controller";
 
 
 
@@ -10,6 +11,7 @@ import { ParticipantService } from "./participant.service";
     imports: [
         TypeOrmModule.forFeature([Participant]),
     ],
+    controllers: [ParticipantController],
     providers: [ParticipantService],
     exports: [ParticipantService]
 })

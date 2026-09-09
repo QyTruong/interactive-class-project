@@ -72,8 +72,16 @@ export class RedisService implements OnModuleDestroy {
         } else {
             result = await this.redis.set(key, stringValue);
         }
-        
+         
         return result === 'OK';
+    }
+
+    async sadd(key: string, member: number): Promise<number>{
+        return await this.redis.sadd(key, String(member));
+    }
+
+    async smembers(key: string): Promise<string[]> {
+        return await this.redis.smembers(key);
     }
 
     async hset(key: string, field: string | number, value: any): Promise<number> {
@@ -115,11 +123,12 @@ export class RedisService implements OnModuleDestroy {
         return this.redis.zincrby(key, increment, member);
     }
     
-    async zrevrange(key: string, start: number, stop: number, withScores: 'WITHSCORES' | '' = ''): Promise<string[]> {
-        if (withScores === 'WITHSCORES') {
-            return this.redis.zrevrange(key, start, stop, 'WITHSCORES');
-        }
-        return this.redis.zrevrange(key, start, stop);
+    async zrevrange(key: string, start: number, stop: number, withScores: 'WITHSCORES'): Promise<string[]> {
+        return this.redis.zrevrange(key, start, stop, withScores);
+    }
+
+    async hincrby(key: string, field: string | number, increment: number): Promise<number> {
+        return await this.redis.hincrby(key, String(field), increment);
     }
     
     onModuleDestroy() {

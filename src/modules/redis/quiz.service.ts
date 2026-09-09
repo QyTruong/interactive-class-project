@@ -1,31 +1,41 @@
 import { Injectable } from "@nestjs/common";
 import { RedisService } from "./redis.service";
 import { EVENTS } from "./events.constant";
+import { ChoiceService } from "../choice/choice.service";
 
 
 @Injectable()
 export class QuizService {
-    constructor(private readonly redisService: RedisService){}
+    constructor(
+        private readonly redisService: RedisService,
+        private readonly choiceService: ChoiceService
+    ){}
 
-    async processAnswer(sessionCode: string, participantId: number, choiceId: number){
-        const correctAnswerRedisKey = `session:${sessionCode}:correct_answer`;
-        const correctChoiceId = await this.redisService.get<number>(correctAnswerRedisKey)
+    async processAnswer(sessionCode: string, participantId: number, choiceId: number, questionId: number, quizId: number){
+        // const correctAnswerRedisKey = `session:${sessionCode}:correct_answer`;
+        // const correctChoiceId = await this.redisService.get<number>(correctAnswerRedisKey)
 
-        if (correctChoiceId === null || correctChoiceId === undefined) {
-            return { message: 'Invalid Question', isCorrect: false, score: 0 };
+        const correctChoice = await this.choiceService.getCorrectChoice(questionId);
+
+        if (correctChoice === null) {
+            return;
         }
-
-        console.log(`User ${participantId} chọn: ${choiceId} | Đáp án hệ thống: ${correctChoiceId}`);
         
-        let isCorrect = Number(choiceId) === Number(correctChoiceId);
+        let isCorrect = Number(choiceId) === Number(correctChoice.id);
 
         const score = isCorrect ? 100 : 0;
 
-        const payload = { sessionCode, participantId, isCorrect, score, timestamp: Date.now() }
+        const payload = { 
+            sessionCode: sessionCode, 
+            quizId: quizId, 
+            participantId: participantId, 
+            score: score, 
+            timeSubmiting: Date.now()
+        }
 
         await this.redisService.publish(EVENTS.ANSWER_EVALUATED, payload);
 
-        return { message: 'Submitted', isCorrect, score }
+        return { correctChoice: correctChoice.id, isCorrect: isCorrect }
     }
 
 }

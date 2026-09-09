@@ -1,4 +1,4 @@
-import { BadGatewayException, ConflictException, Injectable, NotFoundException } from "@nestjs/common";
+import { ConflictException, Injectable, NotFoundException } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import { User } from "src/entities/user.entity";
 import { Not, Repository } from "typeorm";
@@ -6,7 +6,6 @@ import { CreateUserDto } from "./dto/create-user.dto";
 import { UpdateUserDto } from "./dto/update-user.dto";
 import * as bcrypt from 'bcrypt';
 import { UserProfileDto } from "./dto/profile-user.dto";
-import { CloudinaryService } from "src/cloudinary/cloudinary.service";
 
 
 
@@ -49,7 +48,6 @@ export class UserService {
         profileDto.lastname = user.lastname;
         profileDto.email = user.email;
         profileDto.avatarUrl = user.avatarUrl;
-        profileDto.role = user.role;
         profileDto.createdAt = user.createdAt;
 
         return profileDto;
@@ -79,38 +77,29 @@ export class UserService {
 
 
     async update(id: number, updateUserDto: UpdateUserDto) {
+        const user = await this.userRepo.findOne({ where: { id } });
     
-        const user = await this.userRepo.findOne({
-            where: { id },
-        });
-
         if (!user) {
-            throw new NotFoundException('User is not found');
+            throw new NotFoundException('User không tồn tại');
         }
-
+    
         if (updateUserDto.username) {
             const usernameExists = await this.userRepo.exists({
-                where: {
-                    username: updateUserDto.username,
-                    id: Not(id),
-                },
+                where: { username: updateUserDto.username, id: Not(id) },
             });
-        
+    
             if (usernameExists) {
-              throw new ConflictException('Username has already existed');
+                throw new ConflictException('Tên tài khoản đã tồn tại');
             }
         }
-
+    
         if (updateUserDto.email) {
             const emailExists = await this.userRepo.exists({
-                where: {
-                    email: updateUserDto.email,
-                    id: Not(id),
-                },
+                where: { email: updateUserDto.email, id: Not(id) },
             });
-        
+    
             if (emailExists) {
-                throw new ConflictException('Email has already existed');
+                throw new ConflictException('Email đã tồn tại');
             }
         }
     
@@ -120,7 +109,10 @@ export class UserService {
             user.password = await bcrypt.hash(updateUserDto.password, 10);
         }
     
-        return await this.userRepo.save(user);
+        const savedUser = await this.userRepo.save(user);
+    
+        const { password, ...result } = savedUser;
+        return result;
     }
 
 

@@ -15,7 +15,5 @@ export class UserProfileDto {
 
     avatarUrl: string | null;
 
-    role: Role;
-
     createdAt: Date;
 }
