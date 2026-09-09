@@ -12,6 +12,7 @@ import { Quiz } from "src/entities/quiz.entity";
 import { InjectRepository } from "@nestjs/typeorm";
 import { UpdateSlideDto } from "./dto/update-slide.dto";
 import { Slide } from "src/entities/slide.entity";
+import { PresentationItem } from "src/entities/presentationItem.entity";
 
 
 
@@ -20,7 +21,6 @@ export class ItemService {
 
     constructor(
         @InjectRepository (Quiz) private quizRepo: Repository<Quiz>,
-        @InjectRepository (Slide) private slideRepo: Repository<Slide>,
         private dataSource: DataSource,
         private itemStrategyFactory: ItemStrategyFactory,
     ) {}
@@ -43,7 +43,10 @@ export class ItemService {
     async createItem<T, R>(ownerId: number, type: ItemType, dto: T): Promise<R>{
         return this.dataSource.transaction(async (manager) => {
             const item = manager.create(Item, {
-                owner: {id: ownerId} as User, type
+                type,
+                owner: {
+                    id: ownerId
+                },
             })
 
             await manager.save(item);
@@ -51,6 +54,26 @@ export class ItemService {
             const itemStrategy = this.itemStrategyFactory.get(type);
 
             const concreteItem = await itemStrategy.create(manager, item, dto);
+
+            const presentationId = (dto as { presentationId?: number })?.presentationId;
+
+            if (presentationId && type === ItemType.SLIDE){
+                const countItems = await manager.countBy(PresentationItem, {
+                    presentation: {
+                        id: presentationId
+                    }
+                });
+
+                const newPresentationItem = manager.create(PresentationItem, {
+                    presentation: {
+                        id: presentationId
+                    },
+                    item: { id: item.id },
+                    position: countItems + 1
+                });
+
+                await manager.save(newPresentationItem);
+            }
 
             return concreteItem;
         });

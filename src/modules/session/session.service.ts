@@ -69,6 +69,19 @@ export class SessionService {
         return session;
     }
 
+    async findSessions(presentationId: number){
+        const sessions = await this.sessionRepo.find({
+            where: {
+                status: SessionStatus.ENDED,
+                presentation: {
+                    id: presentationId
+                }
+            }
+        });
+
+        return sessions;
+    }
+
     async updateCurrentPosition(sessionId: number, indexh: number, indexv: number) {
         const session = await this.sessionRepo.findOne({ 
             where: { id: sessionId } 

@@ -40,7 +40,7 @@ export class User {
     @DeleteDateColumn()
     deletedAt: Date;
 
-    @Column({ type: 'enum', enum: Role, default: Role.USER, })
+    @Column({ type: 'enum', enum: Role, default: Role.USER })
     role: Role;
 
     @OneToMany(() => Presentation, (presentation) => presentation.owner)

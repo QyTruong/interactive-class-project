@@ -23,9 +23,6 @@ export class Quiz {
         type: "text",
     })
     description: string;
-
-    @Column({ default: false })
-    shuffleQuestions: boolean;
     
     @Column({ default: false })
     shuffleChoices: boolean;

@@ -11,9 +11,11 @@ import { UpdateSlideDto } from "../dto/update-slide.dto";
 export class SlideStrategy implements ItemStrategy<CreateSlideDto, UpdateSlideDto, Slide> {
 
     async create(manager: EntityManager, item: Item, dto: CreateSlideDto): Promise<Slide> {
+        const { presentationId, ...slideDto } = dto
+        
         const slide = manager.create(Slide, {
             id: item.id,
-            ...dto
+            ...slideDto
         });
 
         return manager.save(slide);
@@ -26,7 +28,7 @@ export class SlideStrategy implements ItemStrategy<CreateSlideDto, UpdateSlideDt
         });
 
         if (!slide) {
-            throw new NotFoundException(`Slide with ID ${itemId} not found`);
+            throw new NotFoundException(`Slide not found`);
         }
 
         return manager.save(slide);

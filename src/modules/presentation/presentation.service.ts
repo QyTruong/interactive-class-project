@@ -30,6 +30,21 @@ export class PresentationService {
         })
     }
 
+    async findOne(id: number, ownerId: number){
+        const presentation = await this.presentationRepo.findOne({
+            where: { 
+                id: id,
+                owner: { id: ownerId }
+            }
+        })
+
+        if (!presentation){
+            throw new NotFoundException("Presentation is not found")
+        }
+
+        return presentation;
+    }
+
     async getPresentationDetail(id: number){
         const presentation = await this.presentationRepo
                         .createQueryBuilder("presentation")
@@ -53,20 +68,8 @@ export class PresentationService {
         return await this.presentationRepo.save(presentation);
     }
 
-    async findOne(id: number){
-        const presentation = await this.presentationRepo.findOne({
-            where: { id }
-        })
-
-        if (!presentation){
-            throw new NotFoundException("Presentation is not found")
-        }
-
-        return presentation;
-    }
-
-    async update(updatePresentationDto: UpdatePresentationDto, id: number){
-        const presentation = await this.findOne(id);
+    async update(updatePresentationDto: UpdatePresentationDto, id: number, ownerId: number){
+        const presentation = await this.findOne(id, ownerId);
 
         Object.assign(presentation, updatePresentationDto);
 
@@ -96,8 +99,7 @@ export class PresentationService {
 
             const newList = new Set(updatePresentationItemsDto.itemIds);
 
-            const removeList = currentList.filter(p => !newList.has(p.item.id))
-                                    .map(p => p.id);
+            const removeList = currentList.filter(p => !newList.has(p.item.id)).map(p => p.id);
 
             if (removeList.length > 0)
                 await manager.delete(PresentationItem, removeList);
@@ -138,12 +140,8 @@ export class PresentationService {
 
             await manager.createQueryBuilder()
                         .update(PresentationItem)
-                        .set({
-                            position: () => "-position",
-                        })
-                        .where("presentationId = :presentationId", {
-                            presentationId,
-                        })
+                        .set({ position: () => "-position" })
+                        .where("presentationId = :presentationId", { presentationId })
                         .execute();
 
             await manager.save(saveList)

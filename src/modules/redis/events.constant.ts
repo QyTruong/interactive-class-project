@@ -1,7 +1,8 @@
 export const EVENTS = {
     QUIZ_STARTED: 'QuizStarted',
     QUESTION_STARTED: 'QuestionStarted',
-    ANSWER_SUBMITTED: 'AnswerSubmitted', // Từ Gateway -> QuizService
-    ANSWER_EVALUATED: 'AnswerEvaluated', // Từ QuizService -> Ranking/Analytics
-    LEADERBOARD_UPDATED: 'LeaderboardUpdated' // Từ Ranking -> Gateway
+    ANSWER_SUBMITTED: 'AnswerSubmitted', 
+    ANSWER_EVALUATED: 'AnswerEvaluated',
+    LEADERBOARD_UPDATED: 'LeaderboardUpdated',
+    QUIZ_RESTARTED: 'QuizRestarted'
 }

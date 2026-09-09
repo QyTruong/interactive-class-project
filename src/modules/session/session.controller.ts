@@ -16,6 +16,12 @@ export class SessionController {
         return this.sessionService.createOrResume(presentationId, ownerId);
     }
 
+    @UseGuards(JwtAuthGuard)
+    @Get('sessions/:presentationId')
+    findAll(@Param('presentationId', ParseIntPipe) presentationId: number){
+        return this.sessionService.findSessions(presentationId);
+    }
+
     @Get('sessions/:code')
     findByCode(@Param('code') code: string) {
         return this.sessionService.findByCode(code);
